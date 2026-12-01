@@ -7,7 +7,7 @@
 
   // ---------- Abas ----------
   let view = 'mix';
-  const MODS = { remix: () => DJ.studioUI, beat: () => DJ.beatmaker, myremixes: () => DJ.myremixes };
+  const MODS = { remix: () => DJ.studioUI, beat: () => DJ.beatmaker, myremixes: () => DJ.myremixes, discover: () => DJ.discover };
   function showView(name, skipShow) {
     if (name !== view) MODS[view]?.()?.hide?.();
     view = name;

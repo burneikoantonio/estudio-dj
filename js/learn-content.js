@@ -466,3 +466,24 @@ Object.assign(DJ.learnContent.terms, {
     sound: '', tip: 'Use no "1" de uma frase ou antes de um drop. Pouco é mais!', demo: null,
   },
 });
+
+Object.assign(DJ.learnContent.terms, {
+  similar: {
+    title: 'Músicas parecidas',
+    simple: 'Músicas com o mesmo clima: mesmo gênero, velocidade e energia parecidas.',
+    tech: 'Pontuação: 35% mesmo gênero (informado pelo iTunes), 30% BPM perto, 20% energia parecida e 15% mesmo modo (maior/menor). BPM e tom são medidos na prévia de 30 s.',
+    sound: '', tip: 'Bom para descobrir o que remixar no mesmo estilo.', demo: null,
+  },
+  setplan: {
+    title: 'Sequência (set)',
+    simple: 'A ordem das músicas numa apresentação de DJ. O app monta uma ordem em que cada música combina com a anterior.',
+    tech: 'Algoritmo guloso: a partir da música escolhida, pega a próxima com melhor nota de transição (BPM até ~8% de diferença e tom compatível na roda de Camelot), preferindo energia igual ou maior.',
+    sound: '', tip: 'Coloque as que estão no PC direto na fila do Auto DJ.', demo: null,
+  },
+  playlistscan: {
+    title: 'Análise das playlists',
+    simple: 'O app lê os nomes das músicas das suas playlists, acha a prévia de 30 s de cada uma e mede BPM e tom.',
+    tech: 'O Spotify fornece só nome, artista e duração (ele não libera o áudio nem os dados de BPM para apps novos). A prévia vem da busca pública do iTunes; a música certa é escolhida comparando nome, artista e duração. O resultado fica guardado no app.',
+    sound: '', tip: 'Músicas ao vivo, remixes e versões diferentes podem trazer a prévia de outra versão: confira o BPM se algo parecer estranho.', demo: null,
+  },
+});

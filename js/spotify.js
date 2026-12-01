@@ -170,5 +170,5 @@ DJ.spotify = (() => {
     } catch (e) { root.innerHTML = ''; root.append(h('div', { class: 'muted' }, 'Erro: ' + e.message)); }
   }
 
-  return { init, render, login, logout, loadPlaylists, createPlaylist, searchUri, findLocal, on: (fn) => { listeners.add(fn); return () => listeners.delete(fn); }, get connected() { return !!tok; }, redirectUri };
+  return { init, render, login, logout, loadPlaylists, playlistTracks, createPlaylist, searchUri, findLocal, get playlists() { return playlists; }, on: (fn) => { listeners.add(fn); return () => listeners.delete(fn); }, get connected() { return !!tok; }, redirectUri };
 })();

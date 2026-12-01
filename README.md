@@ -18,6 +18,11 @@ Funciona no navegador e pode ser **instalado no Windows** como um programa.
 - Arquivos guardados no app ou uma pasta do PC que o app lembra
 - **Spotify:** lê suas playlists, mostra quais músicas você tem no PC e sugere remixes
 
+### 🔎 Descobrir
+- Digite o nome de uma música: o app acha a prévia de 30 s (iTunes), mede BPM e tom e recomenda músicas **parecidas** e que **combinam para transição**, explicando o porquê
+- Analisa as músicas das suas **playlists do Spotify** do mesmo jeito (cerca de 3 s por música, uma vez só)
+- Monta uma **sequência (set)** em que cada música combina com a anterior; manda para a fila do Auto DJ ou vira playlist no Spotify
+
 ### 🎤 Remix
 - **Voz + nova batida:** separa a voz com IA na placa de vídeo, recomenda estilos (com prévia em som e explicação técnica) e monta o remix já com arranjo (intro, verso, refrão...)
 - **Mashup:** voz de uma música + instrumental de outra, ajustado para o mesmo BPM e tom

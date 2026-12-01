@@ -3,7 +3,7 @@
 window.DJ = window.DJ || {};
 
 DJ.db = (() => {
-  const VERSION = 2;
+  const VERSION = 3;
   const STORES = {
     tracks: { keyPath: 'id' },   // músicas da biblioteca
     meta: null,                  // configurações e pastas (chave/valor)
@@ -12,6 +12,7 @@ DJ.db = (() => {
     projects: { keyPath: 'id' }, // projetos do estúdio de remix
     remixes: { keyPath: 'id' },  // músicas prontas (exportadas para "Meus remixes")
     beats: { keyPath: 'id' },    // batidas salvas do criador de beat
+    refs: { keyPath: 'id' },     // músicas analisadas pela prévia de 30 s (busca e playlists do Spotify)
   };
   let dbp = null;
 
