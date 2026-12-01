@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Estúdio DJ</title>
+  <meta name="theme-color" content="#0f1117">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="logo">◐◑</span> <span id="app-name">Estúdio DJ</span> <small class="tag">nome provisório</small></div>
+    <nav class="tabs">
+      <button class="tab active" data-view="mix">🎛️ Mixar</button>
+      <button class="tab" data-view="library">📚 Biblioteca</button>
+      <button class="tab" data-view="learn">🎓 Aprender</button>
+      <button class="tab soon" disabled title="Próxima versão">🎤 Remix <small>em breve</small></button>
+      <button class="tab soon" disabled title="Próxima versão">🥁 Criar beat <small>em breve</small></button>
+      <button class="tab soon" disabled title="Próxima versão">🏷️ Gêneros <small>em breve</small></button>
+    </nav>
+    <div class="top-actions">
+      <label class="switch" data-learn="automix" title="Passe o mouse nos controles para ver a explicação">
+        <input type="checkbox" id="learn-toggle"> <span>Modo aprender</span>
+      </label>
+      <button id="rec-btn" class="btn rec" data-learn="recording">● Gravar</button>
+      <span id="rec-time" class="rec-time"></span>
+      <button id="install-btn" class="btn hidden">⬇ Instalar app</button>
+      <button id="keys-btn" class="btn ghost" title="Atalhos do teclado">⌨</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ======================= MIXAR ======================= -->
+    <section id="view-mix" class="view active">
+      <div class="zoom-waves">
+        <canvas id="zoom-A" class="zoom" data-learn="waveform"></canvas>
+        <canvas id="zoom-B" class="zoom" data-learn="waveform"></canvas>
+        <div class="zoom-center"></div>
+      </div>
+
+      <div class="console">
+        <div id="deck-A" class="deck" data-deck="A"></div>
+        <div id="mixer" class="mixer"></div>
+        <div id="deck-B" class="deck" data-deck="B"></div>
+      </div>
+
+      <div class="bottom-panels">
+        <div class="panel transition-panel">
+          <h3>Transição automática <span class="q" data-learn="automix">?</span></h3>
+          <div class="row">
+            <label>Estilo <span class="q" data-learn="transition">?</span>
+              <select id="tr-style"></select></label>
+            <label>Duração <span class="q" data-learn="phrase">?</span>
+              <select id="tr-beats">
+                <option value="4">4 batidas (1 compasso)</option>
+                <option value="8">8 batidas (2 compassos)</option>
+                <option value="16" selected>16 batidas (4 compassos)</option>
+                <option value="32">32 batidas (8 compassos)</option>
+              </select></label>
+          </div>
+          <p id="tr-desc" class="desc"></p>
+          <div class="row">
+            <button id="tr-go" class="btn primary big">⇄ Fazer transição</button>
+            <button id="tr-cancel" class="btn hidden">Cancelar</button>
+          </div>
+          <div class="progress"><div id="tr-progress"></div></div>
+          <div id="tr-status" class="status-line"></div>
+          <hr>
+          <div class="row autodj-row">
+            <label class="switch" data-learn="autodj"><input type="checkbox" id="autodj"> <span>Auto DJ</span></label>
+            <span class="q" data-learn="autodj">?</span>
+            <span class="muted">Toca a fila sozinho, com transições.</span>
+          </div>
+          <div id="queue" class="queue"></div>
+        </div>
+        <div class="panel mini-library">
+          <div class="mini-head">
+            <h3>Músicas</h3>
+            <input id="mini-search" type="search" placeholder="Buscar...">
+            <span class="muted small">Ordenadas por quanto combinam com o que está tocando</span>
+          </div>
+          <div id="mini-list" class="track-list compact"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= BIBLIOTECA ======================= -->
+    <section id="view-library" class="view">
+      <div class="lib-actions">
+        <label class="btn primary">＋ Adicionar arquivos de música
+          <input type="file" id="file-input" accept="audio/*,.mp3,.wav,.flac,.m4a,.ogg" multiple hidden>
+        </label>
+        <button id="folder-btn" class="btn">📁 Abrir pasta (o app lembra)</button>
+        <button id="reconnect-btn" class="btn warn hidden">🔓 Reconectar pasta</button>
+        <button id="demo-btn" class="btn">✨ Músicas de demonstração</button>
+        <button id="analyze-btn" class="btn">🔎 Analisar todas</button>
+        <span id="lib-status" class="muted"></span>
+      </div>
+      <div class="drop-hint" id="drop-zone">Arraste arquivos de música (MP3, WAV, FLAC, M4A) para cá. Eles ficam guardados no app.</div>
+      <div class="lib-filter">
+        <input id="lib-search" type="search" placeholder="Buscar por nome ou artista...">
+        <span class="muted small">BPM e tom são detectados automaticamente. <span class="q" data-learn="bpm">?</span> <span class="q" data-learn="key">?</span></span>
+      </div>
+      <div id="lib-list" class="track-list"></div>
+    </section>
+
+    <!-- ======================= APRENDER ======================= -->
+    <section id="view-learn" class="view">
+      <div class="learn-layout">
+        <aside>
+          <h3>Aulas</h3>
+          <div id="lessons-list"></div>
+        </aside>
+        <article id="lesson-content"></article>
+      </div>
+      <h3 class="gl-title">Glossário: todos os termos</h3>
+      <input id="glossary-search" type="search" placeholder="Buscar termo (ex.: grave, eco, BPM)...">
+      <div id="glossary" class="term-cards"></div>
+    </section>
+  </main>
+
+  <aside id="learn-panel">
+    <div class="lp-head"><span>🎓 Aprender</span><button id="lp-close" class="btn ghost">✕</button></div>
+    <div id="lp-body"><p class="muted">Clique em qualquer <span class="q">?</span> ou ligue o "Modo aprender" e passe o mouse nos controles.</p></div>
+  </aside>
+
+  <dialog id="keys-dialog">
+    <h3>Atalhos do teclado</h3>
+    <table>
+      <tr><th></th><th>Deck A</th><th>Deck B</th></tr>
+      <tr><td>Play / Pause</td><td>A</td><td>L</td></tr>
+      <tr><td>CUE</td><td>S</td><td>K</td></tr>
+      <tr><td>SYNC</td><td>D</td><td>J</td></tr>
+      <tr><td>Hot cues 1–4</td><td>1 2 3 4</td><td>7 8 9 0</td></tr>
+      <tr><td>Loop de 4 batidas</td><td>Q</td><td>P</td></tr>
+      <tr><td>Nudge − / +</td><td>Z / X</td><td>N / M</td></tr>
+      <tr><td>Crossfader</td><td colspan="2">← →  (Shift = rápido)</td></tr>
+      <tr><td>Transição automática</td><td colspan="2">Espaço</td></tr>
+    </table>
+    <form method="dialog"><button class="btn primary">Fechar</button></form>
+  </dialog>
+
+  <div id="toast"></div>
+
+  <script src="js/util.js"></script>
+  <script src="js/analysis.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/synth.js"></script>
+  <script src="js/library.js"></script>
+  <script src="js/automix.js"></script>
+  <script src="js/learn-content.js"></script>
+  <script src="js/learn.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
