@@ -243,18 +243,16 @@ DJ.dsp = (() => {
         const d = e[f] - e[f - 3];
         if (d > 2.2 && e[f] > -11 && f - last > 18) { onsets.push({ f, s: d + e[f] * 0.1 }); last = f; }
       }
-      onsets.sort((a, b) => b.s - a.s);
-      const pick = onsets.slice(0, max * 2).sort((a, b) => a.f - b.f);
-      const out = [];
-      for (let i = 0; i < pick.length && out.length < max; i++) {
-        const start = pick[i].f * hop;
-        let end = Math.min(mono.length, start + Math.round(sr * 1.2));
-        // termina quando o som cai bastante
-        for (let f = pick[i].f + 15; f < Math.min(frames, pick[i].f + 120); f++) if (e[f] < e[pick[i].f] - 5) { end = f * hop; break; }
-        if (end - start < sr * 0.12) continue;
-        out.push({ start, end });
-      }
-      return out;
+      // cada pedaço vai do começo da sílaba até a próxima sílaba (ou até o som cair), no máximo 0,8 s
+      const all = onsets.slice().sort((a, b) => a.f - b.f);
+      const cuts = all.map((o, i) => {
+        const peakE = Math.max(...Array.from(e.subarray(o.f, Math.min(frames, o.f + 8))));
+        let endF = Math.min(frames, o.f + 80, all[i + 1] ? all[i + 1].f - 1 : frames);
+        for (let f = o.f + 12; f < endF; f++) if (e[f] < peakE - 3.5) { endF = f; break; }
+        return { start: o.f * hop, end: endF * hop, s: o.s };
+      }).filter((c) => c.end - c.start >= sr * 0.12);
+      // os mais fortes primeiro, depois em ordem de tempo
+      return cuts.sort((a, b) => b.s - a.s).slice(0, max).sort((a, b) => a.start - b.start).map(({ start, end }) => ({ start, end }));
     }
 
     // ---- Exportação

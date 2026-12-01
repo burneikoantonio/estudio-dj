@@ -66,9 +66,9 @@ DJ.styles = (() => {
       lead: 'sanfona',
     },
     pagode: {
-      name: 'Pagode', family: 'Brasileiros', bpm: 98, range: [90, 108], swing: 0.12, key: { pc: 2, minor: false },
+      name: 'Pagode', family: 'Brasileiros', bpm: 100, range: [88, 122], swing: 0.12, key: { pc: 2, minor: false },
       simple: 'Roda de samba: pandeiro, tantã, surdo e cavaquinho. Batida gostosa e balançada.',
-      tech: '90–108 BPM. Surdo marcando o tempo 2 (o mais forte do samba), pandeiro em semicolcheias, tamborim no "teleco-teco", harmonia com acordes de sétima.',
+      tech: '88–122 BPM (pagode romântico mais lento, de roda mais rápido). Surdo marcando o tempo 2 (o mais forte do samba), pandeiro em semicolcheias, tamborim no "teleco-teco", harmonia com acordes de sétima.',
       drums: [
         { inst: 'surdo', vol: 0.9, steps: '........X.......' },
         { inst: 'tanta', vol: 0.6, steps: 'x..x..x.x..x..x.' },
