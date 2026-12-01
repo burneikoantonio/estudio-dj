@@ -1,6 +1,6 @@
 // Service worker: deixa o app abrir mesmo sem internet.
 // Estratégia "rede primeiro": sempre tenta a versão nova; sem internet, usa a cópia guardada.
-const CACHE = 'estudio-dj-1796146785';
+const CACHE = 'estudio-dj-1796149030';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', (e) => {

@@ -336,3 +336,133 @@ DJ.learnContent = {
     },
   ],
 };
+
+// ---------- Termos das partes de Remix, Criar beat e Meus remixes ----------
+Object.assign(DJ.learnContent.terms, {
+  stems: {
+    title: 'Stems (partes separadas)',
+    simple: 'São as "camadas" de uma música: a voz, a bateria, o baixo e o resto (teclados, guitarras...). Separando, dá para tirar a voz, ficar só com a voz (acapella) ou só com a batida.',
+    tech: 'O app usa o HTDemucs (IA da Meta, código aberto) rodando na sua placa de vídeo. Ele separa em 4 partes: voz, bateria, baixo e outros. "Instrumental" é a soma de tudo menos a voz. Na primeira vez baixa o modelo (cerca de 92 MB); depois fica guardado.',
+    sound: '', tip: 'Cada música só precisa ser separada uma vez: o app guarda as partes.', demo: null,
+  },
+  timestretch: {
+    title: 'Mudar a velocidade sem mudar o tom (time-stretch)',
+    simple: 'Deixa a voz mais rápida ou mais lenta sem ficar fina (voz de esquilo) nem grossa.',
+    tech: 'Algoritmo WSOLA: corta o áudio em pedacinhos de ~46 ms que se sobrepõem e os recoloca mais juntos ou mais separados, escolhendo o encaixe que combina melhor. Até ~10% quase não se percebe; acima de 20% começa a soar artificial.',
+    sound: '', tip: 'Por isso o app escolhe estilos com BPM perto do da voz.', demo: 'tempo',
+  },
+  pitchshift: {
+    title: 'Voz grave/aguda (pitch shift)',
+    simple: 'Muda a altura da voz: mais grossa (grave) ou mais fina (aguda), sem mudar a velocidade.',
+    tech: 'Medido em semitons (12 semitons = 1 oitava). Para a voz o app usa TD-PSOLA, que mexe na altura sem mudar muito o timbre. Para batidas usa time-stretch + reamostragem.',
+    sound: '', tip: '-3 a -5 semitons dá aquela voz grave de efeito; +3 a +5, uma voz mais "fofa".', demo: null,
+  },
+  halftime: {
+    title: 'Meio tempo e tempo dobrado',
+    simple: 'Uma música de 140 BPM pode "parecer" 70: a caixa cai só uma vez por compasso. Por isso dá para juntar uma voz de 70 com uma batida de 140.',
+    tech: 'Half-time: a caixa no tempo 3 em vez de 2 e 4 (comum no trap e no drill). Na recomendação, o app testa o BPM da voz, o dobro e a metade, e escolhe o que muda menos a velocidade.',
+    sound: '', tip: '', demo: null,
+  },
+  mashup: {
+    title: 'Mashup (voz de uma + batida de outra)',
+    simple: 'Junta a voz de uma música com o instrumental de outra.',
+    tech: 'O app separa as duas músicas, leva o instrumental para o BPM da voz (time-stretch) e para o tom da voz (pitch shift pelo menor caminho na roda de tons) e alinha o "1" das duas.',
+    sound: '', tip: 'Funciona melhor quando os BPMs estão a menos de 10% de distância e os tons combinam (veja a marca de tom).', demo: 'key',
+  },
+  recs: {
+    title: 'Recomendações',
+    simple: 'O app sugere músicas para remixar e estilos para cada voz, e vai aprendendo com o que você curte, salva, exporta e toca.',
+    tech: 'Para estilos: 60% encaixe de BPM (quanto a voz precisa mudar), 30% seu gosto (curtidas e uso por estilo), mais um bônus para estilos que você ainda não testou. Para músicas: encaixe nos seus estilos favoritos, curtidas, BPMs que você mais usa e presença nas suas playlists do Spotify.',
+    sound: '', tip: 'Use 👍 e 👎 nas prévias e nos remixes: é isso que deixa as sugestões com a sua cara.', demo: null,
+  },
+  arrangement: {
+    title: 'Arranjo (partes da música)',
+    simple: 'É a ordem das partes: introdução, verso, refrão, ponte, final. Mexendo no arranjo você repete o refrão, tira uma parte chata ou muda a ordem.',
+    tech: 'O app divide a música em frases de 8 compassos (32 batidas) e dá nomes pela energia e pela presença de voz. Cortes e repetições são feitos sempre no começo de compassos, então a batida nunca "tropeça".',
+    sound: '', tip: 'Repetir o refrão no fim e encurtar a introdução deixa a música mais dançante.', demo: 'phrase',
+  },
+  stepseq: {
+    title: 'Grade de quadradinhos (step sequencer)',
+    simple: 'Cada linha é um instrumento e cada quadradinho é um pedacinho do tempo. Quadradinho aceso = o instrumento toca ali.',
+    tech: '16 passos por compasso (semicolcheias); os números 1–4 marcam os tempos. Shift+clique deixa a nota mais forte (acento). Em "Compasso 1–4" você cria variações e viradas.',
+    sound: '', tip: 'Comece pelo bumbo no 1, caixa/palma no 2 e no 4, e chimbal entre eles.', demo: 'phrase',
+  },
+  swing: {
+    title: 'Swing (balanço)',
+    simple: 'Atrasa um pouquinho as notas "do meio", deixando a batida menos robótica e mais gingada.',
+    tech: 'Desloca os passos pares (contratempos das semicolcheias) em uma fração do passo. Hip hop e pagode usam bastante; funk e piseiro, quase nada.',
+    sound: '', tip: 'Entre 10% e 20% já muda muito.', demo: null,
+  },
+  bassline: {
+    title: 'Linha de baixo',
+    simple: 'As notas graves que seguem os acordes e dão "chão" para a música.',
+    tech: 'Cada nota é relativa ao acorde do compasso: 1 = fundamental, 3 = terça, 5 = quinta, 8 = oitava. Assim, se você muda os acordes, o baixo acompanha sozinho.',
+    sound: '', tip: 'O baixo combina com o bumbo: tocar junto dá peso; tocar no contratempo dá balanço.', demo: 'eqlow',
+  },
+  chords: {
+    title: 'Acordes e progressão',
+    simple: 'Grupos de notas tocadas juntas que dão o clima: alegre (maior) ou triste/intenso (menor). A progressão é a sequência de acordes.',
+    tech: 'O app usa só os acordes da escala do tom escolhido (por isso nada desafina). "m" = menor, "dim" = diminuto. Uma progressão por compasso, repetindo a cada 4.',
+    sound: '', tip: 'Progressões famosas: I–V–vi–IV (pop/sertanejo) e i–VI–III–VII (funk/trap).', demo: 'key',
+  },
+  melody: {
+    title: 'Melodia',
+    simple: 'A "musiquinha" principal que gruda na cabeça.',
+    tech: 'Editor de notas (piano roll) com 2 oitavas da escala do tom. "Gerar melodia" cria uma frase de pergunta e resposta usando as notas dos acordes.',
+    sound: '', tip: 'Melodias simples e repetidas funcionam melhor.', demo: null,
+  },
+  pads: {
+    title: 'Pads ao vivo',
+    simple: 'Botões grandes para tocar sons na hora, com o mouse ou o teclado, como uma MPC.',
+    tech: 'Com "Gravar pads" ligado e a batida tocando, cada toque entra na grade no passo mais próximo (quantização).',
+    sound: '', tip: 'Grave por cima da batida, uma linha de cada vez.', demo: null,
+  },
+  vocalchops: {
+    title: 'Vocal chops',
+    simple: 'Pedacinhos da voz de uma música (sílabas, "ei", "uh") tocados como instrumento.',
+    tech: 'O app separa a voz, acha os começos de sílabas (aumentos rápidos de energia) e corta até 8 pedaços. Na melodia, um sample vira instrumento afinado na escala.',
+    sound: '', tip: 'Muito usado em funk, brega funk e música eletrônica.', demo: null,
+  },
+  autotune: {
+    title: 'Autotune',
+    simple: 'Afina a voz automaticamente para as notas da escala. Forte, vira aquele efeito "robótico" do trap e do funk.',
+    tech: 'Detecta a nota cantada (algoritmo YIN) e corrige para a nota mais próxima da escala com TD-PSOLA. A velocidade de correção define o som: lenta = natural, instantânea = robótico.',
+    sound: '', tip: 'Escolha o mesmo tom da música (o app já sugere).', demo: null,
+  },
+  voiceclean: {
+    title: 'Limpeza da voz',
+    simple: 'Tira chiado entre as frases, corta graves de microfone, dá brilho e deixa o volume por igual.',
+    tech: 'Portão de ruído (noise gate) automático, passa-alta em 90 Hz, −3 dB em 300 Hz, +3 dB em 3,5 kHz, compressor 4:1 e normalização a −1,5 dB.',
+    sound: '', tip: 'Grave perto do microfone, num lugar sem eco.', demo: null,
+  },
+  k808: {
+    title: '808',
+    simple: 'O grave "que treme" do trap e do funk: é ao mesmo tempo bumbo e baixo.',
+    tech: 'Nome da bateria eletrônica Roland TR-808. É um seno grave com ataque e saturação; aqui segue a nota do acorde e pode deslizar (slide) entre notas.',
+    sound: '', tip: 'Com 808, use pouco ou nenhum baixo extra.', demo: null,
+  },
+  genresections: {
+    title: 'Seções por gênero',
+    simple: 'Seus remixes ficam organizados em seções, como "Piseiro", "Trap" ou "Mashups". Você também cria as suas.',
+    tech: 'A seção começa com o estilo usado no remix. Você pode renomear, criar seções novas e mover músicas entre elas.',
+    sound: '', tip: '', demo: null,
+  },
+  spotify: {
+    title: 'Ligação com o Spotify',
+    simple: 'Lê suas playlists para sugerir o que remixar e cria playlists com as músicas originais.',
+    tech: 'Login oficial (OAuth com PKCE): sua senha fica só no site do Spotify. O Spotify não libera o áudio para outros apps, então para remixar a música precisa estar como arquivo na Biblioteca.',
+    sound: '', tip: '', demo: null,
+  },
+  spotifylocal: {
+    title: 'Ouvir seus remixes no Spotify (Arquivos locais)',
+    simple: 'O app salva os remixes numa pasta do PC. Você liga essa pasta no Spotify e eles aparecem lá, podendo ir para playlists e para o celular.',
+    tech: 'No Spotify do computador: Configurações → Arquivos locais → ligue "Mostrar arquivos locais" → "Adicionar uma fonte" e escolha a mesma pasta. No celular (Premium), adicione os remixes a uma playlist e baixe-a no mesmo Wi-Fi do PC.',
+    sound: '', tip: 'Use MP3: é o formato que o Spotify lê melhor.', demo: null,
+  },
+  djfx: {
+    title: 'Efeitos sonoros ao vivo',
+    simple: 'Buzina, sirene, apito, explosão... tocados por cima do mix na hora.',
+    tech: 'Sons sintetizados pelo próprio app (sem direitos autorais), enviados direto para o master.',
+    sound: '', tip: 'Use no "1" de uma frase ou antes de um drop. Pouco é mais!', demo: null,
+  },
+});

@@ -1,46 +1,51 @@
 # Estúdio DJ (nome provisório)
 
-App de DJ para mixar músicas, fazer transições e aprender os termos, com explicações técnicas e exemplos sonoros.
+App para mixar como DJ, fazer remixes, criar batidas e aprender pelo caminho. Cada controle tem um **?** com uma explicação curta, técnica e, quando faz sentido, com exemplo em som.
 Funciona no navegador e pode ser **instalado no Windows** como um programa.
 
-## Versão 1: modo DJ
+**Link:** https://burneikoantonio.github.io/estudio-dj/
 
-- **2 decks** com forma de onda colorida (graves em laranja, agudos em azul) e grade de batidas
-- **BPM, "1" do compasso e tom (Camelot)** detectados automaticamente, com ajuste manual (◀ ▶, ×2, ÷2, TAP)
-- **SYNC**, tempo (±8/16/50%) e nudge
-- **CUE, 4 hot cues, loops** de 1/4 a 16 batidas e pulo de batidas
-- **Mixer**: ganho, EQ de 3 bandas com KILL, filtro, faders, VU, crossfader (curva suave ou corte), master com limitador
-- **Efeitos** por deck: eco, reverb e flanger, no tempo da música
-- **Transição automática** em 5 estilos (mistura suave, troca de graves, filtro, eco de saída, corte), em 4 a 32 batidas
-- Pontos de **entrada e saída** de cada música, automáticos ou marcados por você
-- **Auto DJ** com fila e sugestões por BPM e tom
-- **Gravação** do mix
-- **Modo aprender**: um "?" em cada controle, explicação simples e técnica, exemplo sonoro de antes e depois, 9 aulas e glossário
-- **Biblioteca** que fica guardada no app (arquivos ou uma pasta do PC) e músicas de demonstração
+## O que tem
+
+### 🎛️ Mixar (modo DJ)
+- 2 decks com forma de onda colorida, grade de batidas e detecção automática de BPM, "1" do compasso e tom (Camelot)
+- SYNC, tempo, nudge, CUE, 4 hot cues, loops, pulo de batidas, ajuste manual da grade (◀ ▶ ×2 ÷2 TAP)
+- Mixer com ganho, EQ de 3 bandas com KILL, filtro, crossfader e limitador
+- Efeitos (eco, reverb, flanger) e efeitos sonoros ao vivo (buzina, sirene, apito...)
+- Transição automática em 5 estilos, Auto DJ com fila e sugestões, gravação do mix
+
+### 📚 Biblioteca
+- Arquivos guardados no app ou uma pasta do PC que o app lembra
+- **Spotify:** lê suas playlists, mostra quais músicas você tem no PC e sugere remixes
+
+### 🎤 Remix
+- **Voz + nova batida:** separa a voz com IA na placa de vídeo, recomenda estilos (com prévia em som e explicação técnica) e monta o remix já com arranjo (intro, verso, refrão...)
+- **Mashup:** voz de uma música + instrumental de outra, ajustado para o mesmo BPM e tom
+- **Editar uma música:** repetir o refrão, tirar partes, mudar a ordem, efeito só num trecho, separar instrumentos em faixas
+- Linha do tempo com faixas, cortar/mover/duplicar blocos, gravar voz, efeitos sonoros, partes de outras músicas e batidas
+- Tratamento de voz: limpeza, autotune (leve, forte e robótico), voz grave/aguda, eco e reverb
+
+### 🥁 Criar beat
+- 11 estilos: funk carioca, brega funk, piseiro, forró, pagode, sertanejo, trap, hip hop, reggaeton, drill e R&B
+- Grade de quadradinhos (bateria, baixo, acordes) e editor de melodia que só usa notas da escala
+- "Ideia nova", "Parecida com uma música" (pega o BPM e o tom dela), pads ao vivo com gravação na grade
+- Vocal chops (pedaços de voz de uma música) e gravação da sua voz
+
+### 🏷️ Meus remixes
+- Músicas prontas separadas em seções por gênero (e seções suas)
+- Tocador no app, 👍/👎 (o app aprende seu gosto), "Usar no DJ"
+- **Ouvir no Spotify:** o app salva os MP3 numa pasta; no Spotify do PC, ative *Configurações → Arquivos locais* e adicione essa pasta
+- Cria no Spotify playlists com as músicas originais usadas
 
 ## Como instalar no Windows
 
-1. Abra o link do app no **Microsoft Edge** ou no **Google Chrome**.
+1. Abra o link no **Microsoft Edge** ou no **Google Chrome**.
 2. Clique em **"⬇ Instalar app"** no topo, ou no ícone de instalar na barra de endereço.
 3. O Estúdio DJ aparece no menu Iniciar e abre em janela própria.
 
-Para usar suas músicas, vá em 📚 Biblioteca → **📁 Abrir pasta** e escolha a pasta com seus MP3. O app lembra da pasta.
+## Para quem mexe no código
 
-## Rodar no computador para testar
-
-Qualquer servidor de arquivos estáticos serve. Por exemplo:
-
-```bash
-ruby -run -e httpd . -p 8765
-```
-
-Depois abra http://localhost:8765
-
-## Próximas versões (planejado)
-
-- Editor de arranjo: cortar partes, repetir o refrão, efeitos em trechos
-- Remix: separar voz e instrumentos no próprio PC e trocar a batida por outro estilo (trap, rock, piseiro...)
-- Criador de beat
-- Seções por gênero dos seus remixes e recomendações personalizadas
-- Ligação com o Spotify: ler suas playlists e criar playlist com as músicas originais usadas
-- Pré-escuta no fone (precisa de 2 saídas de áudio)
+- HTML/CSS/JS puro, sem etapa de build. Para testar no Mac: `ruby -run -e httpd . -p 8765` e abra http://localhost:8765
+- Publicar: `./publicar.sh "o que mudou"` (usa a ferramenta do GitHub em `.ferramentas/`)
+- Separação por IA: [demucs-web](https://github.com/timcsy/demucs-web) (MIT) + modelo HTDemucs fp16 (MIT, Meta AI), via onnxruntime-web com WebGPU
+- MP3: lamejs (LGPL), carregado sob demanda

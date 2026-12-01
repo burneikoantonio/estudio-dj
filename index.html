@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#0f1117">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=1796149030">
 </head>
 <body>
   <header class="topbar">
@@ -15,15 +15,11 @@
     <nav class="tabs">
       <button class="tab active" data-view="mix">🎛️ Mixar</button>
       <button class="tab" data-view="library">📚 Biblioteca</button>
-      <button class="tab" data-view="learn">🎓 Aprender</button>
-      <button class="tab soon" disabled title="Próxima versão">🎤 Remix <small>em breve</small></button>
-      <button class="tab soon" disabled title="Próxima versão">🥁 Criar beat <small>em breve</small></button>
-      <button class="tab soon" disabled title="Próxima versão">🏷️ Gêneros <small>em breve</small></button>
+      <button class="tab" data-view="remix">🎤 Remix</button>
+      <button class="tab" data-view="beat">🥁 Criar beat</button>
+      <button class="tab" data-view="myremixes">🏷️ Meus remixes</button>
     </nav>
     <div class="top-actions">
-      <label class="switch" data-learn="automix" title="Passe o mouse nos controles para ver a explicação">
-        <input type="checkbox" id="learn-toggle"> <span>Modo aprender</span>
-      </label>
       <button id="rec-btn" class="btn rec" data-learn="recording">● Gravar</button>
       <span id="rec-time" class="rec-time"></span>
       <button id="install-btn" class="btn hidden">⬇ Instalar app</button>
@@ -84,10 +80,15 @@
           <div id="mini-list" class="track-list compact"></div>
         </div>
       </div>
+      <div class="panel dj-fx">
+        <h3>Efeitos sonoros ao vivo <span class="q" data-learn="djfx">?</span></h3>
+        <div id="dj-fx-pads" class="dj-fx-pads"></div>
+      </div>
     </section>
 
     <!-- ======================= BIBLIOTECA ======================= -->
     <section id="view-library" class="view">
+      <div id="spotify-panel" class="panel spotify-panel"></div>
       <div class="lib-actions">
         <label class="btn primary">＋ Adicionar arquivos de música
           <input type="file" id="file-input" accept="audio/*,.mp3,.wav,.flac,.m4a,.ogg" multiple hidden>
@@ -106,25 +107,16 @@
       <div id="lib-list" class="track-list"></div>
     </section>
 
-    <!-- ======================= APRENDER ======================= -->
-    <section id="view-learn" class="view">
-      <div class="learn-layout">
-        <aside>
-          <h3>Aulas</h3>
-          <div id="lessons-list"></div>
-        </aside>
-        <article id="lesson-content"></article>
-      </div>
-      <h3 class="gl-title">Glossário: todos os termos</h3>
-      <input id="glossary-search" type="search" placeholder="Buscar termo (ex.: grave, eco, BPM)...">
-      <div id="glossary" class="term-cards"></div>
-    </section>
+    <section id="view-remix" class="view"></section>
+    <section id="view-beat" class="view"></section>
+    <section id="view-myremixes" class="view"></section>
   </main>
 
   <aside id="learn-panel">
-    <div class="lp-head"><span>🎓 Aprender</span><button id="lp-close" class="btn ghost">✕</button></div>
-    <div id="lp-body"><p class="muted">Clique em qualquer <span class="q">?</span> ou ligue o "Modo aprender" e passe o mouse nos controles.</p></div>
+    <div class="lp-head"><span>❓ O que é isso?</span><button id="lp-close" class="btn ghost">✕</button></div>
+    <div id="lp-body"><p class="muted">Clique em qualquer <span class="q">?</span> para ver o que é.</p></div>
   </aside>
+  <div id="remix-player" class="remix-player hidden"></div>
 
   <dialog id="keys-dialog">
     <h3>Atalhos do teclado</h3>
@@ -144,15 +136,30 @@
 
   <div id="toast"></div>
 
-  <script src="js/util.js"></script>
-  <script src="js/analysis.js"></script>
-  <script src="js/engine.js"></script>
-  <script src="js/synth.js"></script>
-  <script src="js/library.js"></script>
-  <script src="js/automix.js"></script>
-  <script src="js/learn-content.js"></script>
-  <script src="js/learn.js"></script>
-  <script src="js/ui.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/util.js?v=1796149030"></script>
+  <script src="js/db.js?v=1796149030"></script>
+  <script src="js/analysis.js?v=1796149030"></script>
+  <script src="js/engine.js?v=1796149030"></script>
+  <script src="js/synth.js?v=1796149030"></script>
+  <script src="js/library.js?v=1796149030"></script>
+  <script src="js/automix.js?v=1796149030"></script>
+  <script src="js/learn-content.js?v=1796149030"></script>
+  <script src="js/learn.js?v=1796149030"></script>
+  <script src="js/stems.js?v=1796149030"></script>
+  <script src="js/dsp.js?v=1796149030"></script>
+  <script src="js/instruments.js?v=1796149030"></script>
+  <script src="js/styles.js?v=1796149030"></script>
+  <script src="js/sequencer.js?v=1796149030"></script>
+  <script src="js/fxsounds.js?v=1796149030"></script>
+  <script src="js/taste.js?v=1796149030"></script>
+  <script src="js/studio.js?v=1796149030"></script>
+  <script src="js/recorder.js?v=1796149030"></script>
+  <script src="js/spotify.js?v=1796149030"></script>
+  <script src="js/dialogs.js?v=1796149030"></script>
+  <script src="js/beatmaker.js?v=1796149030"></script>
+  <script src="js/studio-ui.js?v=1796149030"></script>
+  <script src="js/myremixes.js?v=1796149030"></script>
+  <script src="js/ui.js?v=1796149030"></script>
+  <script src="js/app.js?v=1796149030"></script>
 </body>
 </html>

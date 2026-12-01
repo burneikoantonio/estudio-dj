@@ -6,11 +6,23 @@
   const AM = DJ.automix;
 
   // ---------- Abas ----------
-  $$('.tab[data-view]').forEach((b) => b.addEventListener('click', () => {
-    $$('.tab').forEach((x) => x.classList.toggle('active', x === b));
-    $$('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${b.dataset.view}`));
-    if (b.dataset.view === 'mix') { UI.drawOverviewStatic('A'); UI.drawOverviewStatic('B'); }
-  }));
+  let view = 'mix';
+  const MODS = { remix: () => DJ.studioUI, beat: () => DJ.beatmaker, myremixes: () => DJ.myremixes };
+  function showView(name, skipShow) {
+    if (name !== view) MODS[view]?.()?.hide?.();
+    view = name;
+    $$('.tab[data-view]').forEach((x) => x.classList.toggle('active', x.dataset.view === name));
+    $$('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${name}`));
+    if (name === 'mix') { UI.drawOverviewStatic('A'); UI.drawOverviewStatic('B'); }
+    if (name === 'library') DJ.spotify.render($('#spotify-panel'));
+    if (!skipShow) MODS[name]?.()?.show?.();
+  }
+  $$('.tab[data-view]').forEach((b) => b.addEventListener('click', () => showView(b.dataset.view)));
+  Object.assign(DJ.app, {
+    showView,
+    openRemixFor: (tr) => { showView('remix'); DJ.studioUI.wizard(tr); },
+    openStudioWithBeat: (args) => DJ.studioUI.withBeat(args),
+  });
 
   // ---------- Montagem ----------
   E.getCtx(); // cria o motor (o som só sai depois do primeiro clique, regra dos navegadores)
@@ -18,7 +30,11 @@
   UI.buildDeck('B');
   UI.buildMixer();
   DJ.learn.initPanel();
-  DJ.learn.renderView();
+  DJ.beatmaker.init();
+
+  // efeitos sonoros ao vivo no modo DJ
+  const fxPads = $('#dj-fx-pads');
+  DJ.fxsounds.ids().forEach((id) => fxPads.append(h('button', { class: 'pad pad-fx', onpointerdown: (e) => { e.preventDefault(); DJ.fxsounds.play(id); } }, DJ.fxsounds.LIST[id].name)));
 
   // destrava o áudio no primeiro clique
   const unlock = () => { E.getCtx(); window.removeEventListener('pointerdown', unlock); };
@@ -135,17 +151,14 @@
     toast(`Mix salvo: ${name} (pasta Downloads)`, 5000);
   });
 
-  // ---------- Modo aprender ----------
-  $('#learn-toggle').addEventListener('change', (e) => {
-    document.body.classList.toggle('learn-mode', e.target.checked);
-    if (e.target.checked) { DJ.learn.showTerm('deck'); toast('Modo aprender: passe o mouse em qualquer controle.'); }
-  });
-
   // ---------- Atalhos ----------
   $('#keys-btn').addEventListener('click', () => $('#keys-dialog').showModal());
   const held = new Set();
   window.addEventListener('keydown', (e) => {
-    if (e.target.closest('input[type=search], input[type=text], select, textarea') || e.metaKey || e.ctrlKey) return;
+    if (e.target.closest('input, select, textarea, dialog') || e.metaKey || e.ctrlKey) return;
+    if (view === 'beat') { if (!e.repeat) DJ.beatmaker.onKey(e); return; }
+    if (view === 'remix') { DJ.studioUI.onKey(e); return; }
+    if (view !== 'mix') return;
     const k = e.key.toLowerCase();
     if (held.has(k)) return;
     const A = E.deck('A'), B = E.deck('B');
@@ -192,12 +205,15 @@
   window.addEventListener('resize', () => { UI.drawOverviewStatic('A'); UI.drawOverviewStatic('B'); });
 
   // ---------- Início ----------
-  DJ.library.init().then(() => {
+  DJ.library.init().then(async () => {
+    await Promise.all([DJ.taste.load(), DJ.exporter.init(), DJ.spotify.init().catch(() => {})]);
+    if (DJ.spotify.justConnected) showView('library');
     UI.renderLists();
     if (!DJ.library.tracks.length) toast('Bem-vindo! Comece em 📚 Biblioteca → ✨ Músicas de demonstração, ou adicione suas músicas.', 7000);
     else if (DJ.library.tracks.some((t) => !t.analysis)) analyzeAll();
   }).catch((e) => toast('Erro ao abrir a biblioteca: ' + e.message, 8000));
 
   requestAnimationFrame(UI.frame);
+  DJ.spotify.on(() => { if (view === 'library') DJ.spotify.render($('#spotify-panel')); });
   window.app = { E, UI, AM, library: DJ.library }; // para testes
 })();

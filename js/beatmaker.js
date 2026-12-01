@@ -1,0 +1,395 @@
+// Tela "Criar beat": grade de quadradinhos (step sequencer), pads ao vivo, estilos prontos,
+// ideias automáticas, batida "parecida com uma música", vocal chops e gravação de voz.
+window.DJ = window.DJ || {};
+
+DJ.beatmaker = (() => {
+  const { $, h, toast } = DJ.util;
+  const ST = DJ.styles, SEQ = DJ.seq, INS = DJ.instruments;
+  const NOTE = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+  const PAD_KEYS = ['1', '2', '3', '4', 'q', 'w', 'e', 'r', 'a', 's', 'd', 'f', 'z', 'x', 'c', 'v'];
+  const player = new SEQ.Player();
+  let p = null;          // padrão atual
+  let editBar = -1;      // -1 = editar todos os compassos
+  let curStep = -1;
+  let recPads = false;
+  let pads = [];         // [{ label, kind: 'inst'|'sample'|'fx', id }]
+  let chopIds = [];      // ids de samples (vocal chops / voz gravada)
+  let savedId = null;
+
+  // ---------- utilidades ----------
+  function chordName(key, deg) {
+    const sc = ST.scaleOf(key.minor);
+    const r = SEQ.degToSemi(sc, deg), third = SEQ.degToSemi(sc, deg + 2) - r, fifth = SEQ.degToSemi(sc, deg + 4) - r;
+    const q = fifth === 6 ? 'dim' : third === 3 ? 'm' : '';
+    return NOTE[(key.pc + r) % 12] + q;
+  }
+  function noteName(key, d) { const m = SEQ.keyRoots(key).mel + SEQ.degToSemi(ST.scaleOf(key.minor), d); return NOTE[m % 12] + (Math.floor(m / 12) - 1); }
+  const expand = (str) => (str.length >= 64 ? str : str.repeat(64 / str.length));
+
+  function setPattern(np, keepPlaying = true) {
+    p = np;
+    if (player.playing && keepPlaying) player.pattern = p;
+    rebuildPads();
+    render();
+  }
+
+  // ---------- tela ----------
+  function render() {
+    const root = $('#view-beat');
+    if (!root) return;
+    root.innerHTML = '';
+    const s = ST.S[p.styleId] || {};
+
+    const styleSel = h('select', { class: 'bm-style' });
+    for (const fam of ST.FAMILIES) {
+      const og = h('optgroup', { label: fam });
+      ST.list().filter((id) => ST.S[id].family === fam).forEach((id) => og.append(h('option', { value: id, selected: id === p.styleId }, `${ST.S[id].name} (${ST.S[id].range[0]}–${ST.S[id].range[1]})`)));
+      styleSel.append(og);
+    }
+    styleSel.addEventListener('change', () => { setPattern(ST.toPattern(styleSel.value)); DJ.taste.record('preview', { styleId: styleSel.value }); });
+
+    const bpm = h('input', { type: 'number', min: 50, max: 200, value: p.bpm, class: 'num' });
+    bpm.addEventListener('change', () => { p.bpm = Math.max(50, Math.min(200, +bpm.value || 120)); });
+    const keySel = h('select', {}, ...NOTE.flatMap((n, pc) => [h('option', { value: `${pc}m`, selected: p.key.pc === pc && p.key.minor }, `${n} menor`), h('option', { value: `${pc}M`, selected: p.key.pc === pc && !p.key.minor }, `${n} maior`)]));
+    keySel.addEventListener('change', () => { p.key = { pc: parseInt(keySel.value, 10), minor: keySel.value.endsWith('m') }; render(); });
+    const swing = h('input', { type: 'range', min: 0, max: 0.5, step: 0.01, value: p.swing || 0 });
+    swing.addEventListener('input', () => { p.swing = +swing.value; });
+
+    const playBtn = h('button', { class: `btn big ${player.playing ? 'on' : 'primary'}`, onclick: () => toggle() }, player.playing ? '■ Parar' : '▶ Tocar');
+
+    root.append(
+      h('div', { class: 'bm-top panel' },
+        h('label', {}, 'Estilo ', h('span', { class: 'q', dataset: { learn: 'style_' + p.styleId } }, '?'), styleSel),
+        h('label', {}, 'BPM ', h('span', { class: 'q', dataset: { learn: 'bpm' } }, '?'), bpm),
+        h('label', {}, 'Tom ', h('span', { class: 'q', dataset: { learn: 'key' } }, '?'), keySel),
+        h('label', {}, 'Swing ', h('span', { class: 'q', dataset: { learn: 'swing' } }, '?'), swing),
+        playBtn,
+        h('button', { class: 'btn', title: 'Cria uma batida nova no estilo escolhido', onclick: () => { setPattern(SEQ.generateIdea(p.styleId, { seed: Date.now() })); DJ.taste.record('create', { styleId: p.styleId }); } }, '✨ Ideia nova'),
+        h('button', { class: 'btn', onclick: likeSong }, '🎵 Parecida com uma música'),
+        h('button', { class: 'btn', onclick: saveBeat }, '💾 Salvar'),
+        h('button', { class: 'btn', onclick: openSaved }, '📂 Meus beats'),
+        h('button', { class: 'btn', onclick: toStudio }, '→ Levar para o estúdio'),
+        h('button', { class: 'btn', onclick: exportBeat }, '⬇ Exportar'),
+      ),
+      h('div', { class: 'bm-info' }, h('b', {}, s.name || ''), ' — ', s.simple || '', h('div', { class: 'muted small' }, s.tech || '')),
+    );
+
+    // compassos
+    const bars = h('div', { class: 'bm-bars' }, h('span', { class: 'lbl' }, 'Editar: '),
+      ...[-1, 0, 1, 2, 3].map((b) => h('button', { class: `btn small ${editBar === b ? 'on' : ''}`, onclick: () => { editBar = b; render(); } }, b < 0 ? 'Todos os compassos' : `Compasso ${b + 1}`)));
+    root.append(bars);
+
+    // grade da bateria
+    const grid = h('div', { class: 'bm-grid' });
+    const stepHead = h('div', { class: 'bm-row head' }, h('div', { class: 'bm-name' }, 'Bateria ', h('span', { class: 'q', dataset: { learn: 'stepseq' } }, '?')),
+      h('div', { class: 'bm-steps' }, ...Array.from({ length: 16 }, (_, i) => h('div', { class: `bm-num ${i % 4 === 0 ? 'beat' : ''}` }, i % 4 === 0 ? String(i / 4 + 1) : '·'))));
+    grid.append(stepHead);
+    p.drums.forEach((row, ri) => grid.append(drumRow(row, ri)));
+    const addSel = h('select', { class: 'mini' }, h('option', { value: '' }, '+ adicionar instrumento...'),
+      ...INS.drumIds().map((id) => h('option', { value: id }, INS.I[id].name)), h('option', { value: 'k808' }, '808'),
+      ...chopIds.map((id, i) => h('option', { value: 'sample:' + id }, `Sample ${i + 1}: ${SEQ.samples.get(id)?.name || ''}`)));
+    addSel.addEventListener('change', () => { if (!addSel.value) return; p.drums.push({ inst: addSel.value, vol: 0.8, steps: '................' }); rebuildPads(); render(); });
+    grid.append(h('div', { class: 'bm-row' }, h('div', { class: 'bm-name' }, addSel)));
+
+    // baixo
+    grid.append(h('div', { class: 'bm-sep' }, 'Baixo ', h('span', { class: 'q', dataset: { learn: 'bassline' } }, '?'), h('span', { class: 'muted small' }, ' clique para trocar: 1 = nota do acorde, 5 = quinta, 8 = oitava, 3 = terça')));
+    grid.append(bassRow());
+
+    // acordes
+    grid.append(h('div', { class: 'bm-sep' }, 'Acordes ', h('span', { class: 'q', dataset: { learn: 'chords' } }, '?')));
+    grid.append(chordsRow());
+
+    root.append(grid);
+
+    // melodia (piano roll)
+    root.append(melodyRoll());
+
+    // pads
+    root.append(padsPanel());
+
+    highlight(curStep);
+  }
+
+  function cell(on, ch, onclick, extra = '') {
+    return h('div', { class: `bm-cell ${on ? 'on' : ''} ${ch === 'X' ? 'acc' : ch === 'o' ? 'soft' : ''} ${extra}`, onclick }, '');
+  }
+
+  function drumRow(row, ri) {
+    const instSel = h('select', { class: 'mini' },
+      ...INS.drumIds().concat(['k808']).map((id) => h('option', { value: id, selected: row.inst === id }, INS.I[id].name)),
+      ...chopIds.map((id, i) => h('option', { value: 'sample:' + id, selected: row.inst === 'sample:' + id }, `Sample ${i + 1}`)));
+    instSel.addEventListener('change', () => { row.inst = instSel.value; rebuildPads(); });
+    const vol = h('input', { type: 'range', min: 0, max: 1, step: 0.01, value: row.vol ?? 0.8, class: 'bm-vol', title: 'Volume' });
+    vol.addEventListener('input', () => { row.vol = +vol.value; });
+    const steps = h('div', { class: 'bm-steps' });
+    const full = row.steps.length > 16;
+    for (let i = 0; i < 16; i++) {
+      const idx = editBar < 0 ? i : editBar * 16 + i;
+      const ch = full ? row.steps[idx % row.steps.length] : row.steps[i];
+      const c = cell(ch && ch !== '.', ch, (e) => {
+        const cur = full || editBar >= 0 ? expand(row.steps).split('') : row.steps.split('');
+        const next = e.shiftKey ? (cur[idx % cur.length] === 'X' ? 'x' : 'X') : (cur[idx % cur.length] === '.' ? 'x' : '.');
+        if (editBar < 0 && cur.length > 16) { for (let b = 0; b < 4; b++) cur[b * 16 + i] = next; }
+        else cur[idx % cur.length] = next;
+        row.steps = cur.join('');
+        render();
+      }, i % 4 === 0 ? 'beat' : '');
+      c.dataset.step = i;
+      steps.append(c);
+    }
+    return h('div', { class: `bm-row ${row.mute ? 'muted-row' : ''}` },
+      h('div', { class: 'bm-name' }, instSel, vol,
+        h('button', { class: `btn small ${row.mute ? 'on' : ''}`, title: 'Silenciar', onclick: () => { row.mute = !row.mute; render(); } }, 'M'),
+        h('button', { class: 'btn small ghost', title: 'Tocar', onclick: () => tapInst(row.inst, row.vol) }, '▶'),
+        h('button', { class: 'btn small ghost', title: 'Remover linha', onclick: () => { p.drums.splice(ri, 1); rebuildPads(); render(); } }, '✕')),
+      steps);
+  }
+
+  function bassRow() {
+    const b = p.bass || (p.bass = { inst: 'bass', vol: 0.8, steps: Array(16).fill(null) });
+    const instSel = h('select', { class: 'mini' }, h('option', { value: 'bass', selected: b.inst === 'bass' }, 'Baixo synth'), h('option', { value: 'k808', selected: b.inst === 'k808' }, '808'));
+    instSel.addEventListener('change', () => { b.inst = instSel.value; });
+    const order = [null, 0, 7, 12, 'third'];
+    const label = { 0: '1', 7: '5', 12: '8', third: '3' };
+    const steps = h('div', { class: 'bm-steps' });
+    for (let i = 0; i < 16; i++) {
+      const n = b.steps[i];
+      const c = h('div', { class: `bm-cell bass ${n ? 'on' : ''} ${i % 4 === 0 ? 'beat' : ''}`, dataset: { step: i }, onclick: () => {
+        const cur = n ? n.n : null;
+        const nx = order[(order.indexOf(cur) + 1) % order.length];
+        b.steps[i] = nx == null ? null : { n: nx, len: 2 };
+        render();
+      } }, n ? label[n.n] : '');
+      steps.append(c);
+    }
+    return h('div', { class: `bm-row ${b.mute ? 'muted-row' : ''}` }, h('div', { class: 'bm-name' }, instSel,
+      h('button', { class: `btn small ${b.mute ? 'on' : ''}`, onclick: () => { b.mute = !b.mute; render(); } }, 'M')), steps);
+  }
+
+  function chordsRow() {
+    const cr = p.chords || (p.chords = { inst: 'keys', vol: 0.5, prog: [0, 5, 3, 4], steps: 'x...............' });
+    const instSel = h('select', { class: 'mini' }, ...INS.melodicIds().map((id) => h('option', { value: id, selected: cr.inst === id }, INS.I[id].name)));
+    instSel.addEventListener('change', () => { cr.inst = instSel.value; });
+    const progSel = cr.prog.map((d, bi) => {
+      const sel = h('select', { class: 'mini', title: `Acorde do compasso ${bi + 1}` }, ...[0, 1, 2, 3, 4, 5, 6].map((k) => h('option', { value: k, selected: k === d }, chordName(p.key, k))));
+      sel.addEventListener('change', () => { cr.prog[bi] = +sel.value; });
+      return sel;
+    });
+    const steps = h('div', { class: 'bm-steps' });
+    for (let i = 0; i < 16; i++) {
+      const ch = cr.steps[i];
+      steps.append(h('div', { class: `bm-cell chord ${ch === 'x' ? 'on' : ch === '-' ? 'hold' : ''} ${i % 4 === 0 ? 'beat' : ''}`, dataset: { step: i }, title: 'Clique: toca / segura / nada', onclick: () => {
+        const a = cr.steps.split('');
+        a[i] = a[i] === '.' ? 'x' : a[i] === 'x' ? '-' : '.';
+        cr.steps = a.join(''); render();
+      } }));
+    }
+    return h('div', { class: `bm-row ${cr.mute ? 'muted-row' : ''}` },
+      h('div', { class: 'bm-name chords' }, instSel, h('div', { class: 'prog' }, ...progSel),
+        h('button', { class: `btn small ${cr.mute ? 'on' : ''}`, onclick: () => { cr.mute = !cr.mute; render(); } }, 'M')),
+      steps);
+  }
+
+  function melodyRoll() {
+    const m = p.melody || (p.melody = { inst: 'lead', vol: 0.5, notes: Array(64).fill(null) });
+    const instSel = h('select', { class: 'mini' }, ...INS.melodicIds().map((id) => h('option', { value: id, selected: m.inst === id }, INS.I[id].name)),
+      ...chopIds.map((id, i) => h('option', { value: 'sample:' + id, selected: m.inst === 'sample:' + id }, `Sample ${i + 1} (afinado)`)));
+    instSel.addEventListener('change', () => { m.inst = instSel.value; });
+    const roll = h('div', { class: 'roll' });
+    for (let d = 13; d >= 0; d--) {
+      const row = h('div', { class: 'roll-row' }, h('div', { class: 'roll-note' }, noteName(p.key, d)));
+      for (let s = 0; s < 64; s++) {
+        const n = m.notes[s];
+        const on = n && n.d === d;
+        const inside = !on && (() => { for (let k = 1; k < 4; k++) { const q = m.notes[s - k]; if (q && q.d === d && q.len > k) return true; } return false; })();
+        row.append(h('div', { class: `roll-cell ${on ? 'on' : ''} ${inside ? 'hold' : ''} ${s % 16 === 0 ? 'bar' : s % 4 === 0 ? 'beat' : ''}`, dataset: { step: s }, onclick: (e) => {
+          if (on) m.notes[s] = e.shiftKey ? { d, len: Math.min(8, n.len + 1) } : null;
+          else { m.notes[s] = { d, len: 1 }; INS.I[m.inst]?.play(DJ.engine.getCtx(), DJ.engine.getCtx().destination, DJ.engine.getCtx().currentTime, 0.6, SEQ.keyRoots(p.key).mel + SEQ.degToSemi(ST.scaleOf(p.key.minor), d), 0.25); }
+          render();
+        } }));
+      }
+      roll.append(row);
+    }
+    return h('div', { class: 'panel bm-melody' },
+      h('div', { class: 'row' }, h('h3', {}, 'Melodia ', h('span', { class: 'q', dataset: { learn: 'melody' } }, '?')), instSel,
+        h('button', { class: 'btn small', onclick: () => { const idea = SEQ.generateIdea(p.styleId, { key: p.key, bpm: p.bpm }); idea.chords = p.chords; m.notes = idea.melody.notes; render(); } }, '✨ Gerar melodia'),
+        h('button', { class: 'btn small ghost', onclick: () => { m.notes = Array(64).fill(null); render(); } }, 'Limpar'),
+        h('span', { class: 'muted small' }, 'Clique para pôr/tirar notas. Shift+clique numa nota = deixa mais longa. Só notas da escala, então não tem como desafinar.')),
+      roll);
+  }
+
+  // ---------- pads ----------
+  function rebuildPads() {
+    pads = [];
+    const seen = new Set();
+    for (const r of p.drums) if (!seen.has(r.inst) && pads.length < 8) { seen.add(r.inst); pads.push({ label: r.inst.startsWith('sample:') ? 'Sample' : INS.I[r.inst]?.name || r.inst, kind: r.inst.startsWith('sample:') ? 'sample' : 'inst', id: r.inst.replace('sample:', '') }); }
+    for (const extra of ['clap', 'hatO', 'snare', 'k808', 'conga', 'cowbell', 'rim', 'tom']) if (pads.length < 8 && !seen.has(extra)) { seen.add(extra); pads.push({ label: INS.I[extra].name, kind: 'inst', id: extra }); }
+    chopIds.slice(0, 4).forEach((id, i) => pads.push({ label: `Vocal ${i + 1}`, kind: 'sample', id }));
+    const fx = ['buzina', 'apito', 'sirene', 'explosao', 'scratch', 'laser', 'subida', 'drop'];
+    for (const id of fx) if (pads.length < 16) pads.push({ label: DJ.fxsounds.LIST[id].name.split(' (')[0], kind: 'fx', id });
+  }
+
+  function tapInst(inst, vol = 0.9) {
+    const c = DJ.engine.getCtx();
+    if (inst.startsWith('sample:')) INS.playSample(c, c.destination, c.currentTime, SEQ.samples.get(inst.slice(7))?.buffer, vol);
+    else INS.I[inst]?.play(c, c.destination, c.currentTime, vol, SEQ.keyRoots(p.key).bass, 0.6);
+  }
+
+  function hitPad(i) {
+    const pad = pads[i];
+    if (!pad) return;
+    const c = DJ.engine.getCtx();
+    if (pad.kind === 'inst') tapInst(pad.id);
+    else if (pad.kind === 'sample') INS.playSample(c, c.destination, c.currentTime, SEQ.samples.get(pad.id)?.buffer, 1);
+    else DJ.fxsounds.play(pad.id, c.destination);
+    const el = document.querySelector(`.pad[data-i="${i}"]`);
+    if (el) { el.classList.add('hit'); setTimeout(() => el.classList.remove('hit'), 120); }
+    // gravar na grade, no passo mais próximo
+    if (recPads && player.playing && pad.kind !== 'fx') {
+      const inst = pad.kind === 'sample' ? 'sample:' + pad.id : pad.id;
+      let row = p.drums.find((r) => r.inst === inst);
+      if (!row) { row = { inst, vol: 0.85, steps: '.'.repeat(64) }; p.drums.push(row); }
+      const total = 64;
+      const step = ((Math.round(player.stepAt()) % total) + total) % total;
+      const a = expand(row.steps).split('');
+      a[step] = 'x';
+      row.steps = a.join('');
+      clearTimeout(hitPad.t); hitPad.t = setTimeout(render, 300);
+    }
+  }
+
+  function padsPanel() {
+    const grid = h('div', { class: 'pads-grid' }, ...pads.map((pd, i) => h('button', { class: `pad pad-${pd.kind}`, dataset: { i }, onpointerdown: (e) => { e.preventDefault(); hitPad(i); } },
+      h('span', { class: 'pad-key' }, PAD_KEYS[i].toUpperCase()), h('span', {}, pd.label))));
+    return h('div', { class: 'panel bm-pads' },
+      h('div', { class: 'row' }, h('h3', {}, 'Pads ao vivo ', h('span', { class: 'q', dataset: { learn: 'pads' } }, '?')),
+        h('button', { class: `btn ${recPads ? 'rec on' : ''}`, onclick: () => { recPads = !recPads; if (recPads && !player.playing) toggle(); render(); } }, recPads ? '● Gravando pads' : '● Gravar pads na grade'),
+        h('button', { class: 'btn', onclick: makeChops }, '✂ Vocal chops de uma música'),
+        h('button', { class: 'btn', onclick: recordVoice }, '🎙 Gravar voz'),
+        h('span', { class: 'muted small' }, 'Toque com o mouse ou com as teclas mostradas.')),
+      grid);
+  }
+
+  // ---------- tocar ----------
+  function toggle() {
+    if (player.playing) { player.stop(); curStep = -1; highlight(-1); }
+    else { player.onStep = (s) => { curStep = s; highlight(s); }; player.start(p); }
+    const b = document.querySelector('#view-beat .bm-top .btn.big');
+    if (b) { b.textContent = player.playing ? '■ Parar' : '▶ Tocar'; b.classList.toggle('primary', !player.playing); b.classList.toggle('on', player.playing); }
+  }
+  function highlight(s) {
+    document.querySelectorAll('#view-beat .bm-cell.now, #view-beat .roll-cell.now').forEach((e) => e.classList.remove('now'));
+    if (s < 0) return;
+    const bar = Math.floor(s / 16), st = s % 16;
+    if (editBar < 0 || editBar === bar) document.querySelectorAll(`#view-beat .bm-steps .bm-cell[data-step="${st}"]`).forEach((e) => e.classList.add('now'));
+    document.querySelectorAll(`#view-beat .roll-cell[data-step="${s}"]`).forEach((e) => e.classList.add('now'));
+  }
+
+  // ---------- ações ----------
+  async function pickTrack(title) {
+    const lib = DJ.library.tracks.filter((t) => t.analysis);
+    if (!lib.length) { toast('Adicione e analise músicas na Biblioteca primeiro.'); return null; }
+    return DJ.app.pickTrack(title, lib);
+  }
+
+  async function likeSong() {
+    const tr = await pickTrack('Batida parecida com qual música?');
+    if (!tr) return;
+    const a = tr.analysis;
+    const recs = DJ.taste.recommendStyles({ bpm: a.bpm, key: a.key }, 1);
+    const sid = recs[0].id;
+    const np = SEQ.generateIdea(sid, { key: a.key || p.key, bpm: recs[0].fit.bpm, seed: Date.now() });
+    np.name = `Inspirado em ${tr.title}`;
+    setPattern(np);
+    toast(`${ST.S[sid].name} em ${np.bpm} BPM, no tom de "${tr.title}". ${recs[0].tech}`, 7000);
+  }
+
+  async function makeChops() {
+    const tr = await pickTrack('Cortar o vocal de qual música?');
+    if (!tr) return;
+    const prog = DJ.app.progress('Separando a voz da música...');
+    try {
+      const stems = await DJ.stems.get(tr, { onProgress: prog.update });
+      prog.update({ text: 'Achando os pedaços de voz...', p: 1 });
+      const cuts = await DJ.dsp.chops(stems.vocals, 8);
+      if (!cuts.length) throw new Error('Não achei trechos de voz claros nessa música.');
+      for (const [i, c] of cuts.entries()) {
+        const buf = DJ.dsp.slice(stems.vocals, c.start / stems.vocals.sampleRate, c.end / stems.vocals.sampleRate);
+        const id = await DJ.sources.add(buf, { name: `${tr.title} — corte ${i + 1}`, kind: 'chop' });
+        SEQ.samples.set(id, { name: `${tr.title} ${i + 1}`, buffer: buf });
+        chopIds.unshift(id);
+      }
+      rebuildPads(); render();
+      toast(`${cuts.length} vocal chops criados! Eles estão nos pads e podem entrar na grade.`, 6000);
+    } catch (e) { toast(e.message, 7000); }
+    prog.close();
+  }
+
+  async function recordVoice() {
+    const res = await DJ.app.recordVoiceDialog({ key: p.key, bpm: p.bpm, onStart: () => { if (!player.playing) toggle(); }, onStop: () => { if (player.playing) toggle(); } });
+    if (!res) return;
+    const id = await DJ.sources.add(res.buffer, { name: res.name, kind: 'voice' });
+    SEQ.samples.set(id, { name: res.name, buffer: res.buffer });
+    chopIds.unshift(id);
+    rebuildPads(); render();
+    toast('Voz adicionada aos pads e à lista de samples.');
+  }
+
+  async function saveBeat() {
+    const name = prompt('Nome do beat:', p.name || 'Meu beat');
+    if (!name) return;
+    p.name = name;
+    savedId = savedId || DJ.sources.uid();
+    await DJ.db.put('beats', { id: savedId, name, pattern: JSON.parse(JSON.stringify(p)), samples: chopIds.slice(0, 16), savedAt: Date.now() });
+    DJ.taste.record('save', { styleId: p.styleId, bpm: p.bpm });
+    toast('Beat salvo em "Meus beats".');
+  }
+  async function openSaved() {
+    const all = (await DJ.db.all('beats')).sort((a, b) => b.savedAt - a.savedAt);
+    if (!all.length) return toast('Nenhum beat salvo ainda.');
+    const pick = await DJ.app.pickFromList('Meus beats', all.map((b) => ({ label: b.name, sub: `${ST.S[b.pattern.styleId]?.name || ''} · ${b.pattern.bpm} BPM`, value: b })), (b) => DJ.db.del('beats', b.id));
+    if (!pick) return;
+    for (const id of pick.samples || []) { const buf = await DJ.sources.get(id); if (buf) { SEQ.samples.set(id, { name: 'Sample', buffer: buf }); if (!chopIds.includes(id)) chopIds.push(id); } }
+    savedId = pick.id;
+    setPattern(pick.pattern);
+  }
+  async function toStudio() {
+    const prog = DJ.app.progress('Gravando a batida...');
+    try {
+      const buf = await SEQ.render(p, 8, { tail: 0 });
+      const exact = DJ.dsp.slice(buf, 0, 8 * 4 * 60 / p.bpm);
+      const id = await DJ.sources.add(exact, { name: p.name, kind: 'beat' });
+      prog.close();
+      DJ.app.openStudioWithBeat({ src: id, pattern: p, bars: 8 });
+    } catch (e) { prog.close(); toast(e.message); }
+  }
+  async function exportBeat() {
+    const bars = parseInt(prompt('Quantos compassos exportar? (4 compassos ≈ ' + Math.round(16 * 60 / p.bpm) + ' s)', '16'), 10);
+    if (!bars) return;
+    const prog = DJ.app.progress('Gravando e convertendo para MP3...');
+    try {
+      const buf = await SEQ.render(p, bars, { tail: 1.5 });
+      const blob = await DJ.exporter.encode(buf, 'mp3');
+      DJ.exporter.download(blob, DJ.exporter.safeName(p.name || 'beat') + '.mp3');
+      DJ.taste.record('export', { styleId: p.styleId, bpm: p.bpm });
+    } catch (e) { toast(e.message); }
+    prog.close();
+  }
+
+  function onKey(e) {
+    const k = e.key.toLowerCase();
+    const i = PAD_KEYS.indexOf(k);
+    if (i >= 0) { e.preventDefault(); hitPad(i); return true; }
+    if (k === ' ') { e.preventDefault(); toggle(); return true; }
+    return false;
+  }
+
+  function init() {
+    p = ST.toPattern('funk');
+    rebuildPads();
+  }
+  function show() { if (!p) init(); render(); }
+  function hide() { if (player.playing) toggle(); }
+
+  return { init, show, hide, onKey, get pattern() { return p; }, setPattern, player };
+})();

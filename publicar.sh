@@ -10,6 +10,8 @@ TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 
 # muda a versão do cache para o app instalado baixar a versão nova
+V=$(date +%s)
+sed -i "" -E "s#(src=\"js/[a-z0-9-]+\.js)(\?v=[0-9]+)?\"#\1?v=$V\"#g; s#(href=\"css/style\.css)(\?v=[0-9]+)?\"#\1?v=$V\"#" index.html
 sed -i '' -E "s/const CACHE = 'estudio-dj-[^']*'/const CACHE = 'estudio-dj-$(date +%s)'/" sw.js
 
 base=$($GH api "repos/$REPO/git/ref/heads/main" --jq .object.sha)

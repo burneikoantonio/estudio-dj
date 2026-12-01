@@ -238,7 +238,7 @@ DJ.learn = (() => {
 
   async function playDemo(id) {
     stopDemo();
-    const fn = DEMOS[id];
+    const fn = DEMOS[id] || (id.startsWith('style:') ? styleDemo(id.slice(6)) : null);
     if (!fn) return;
     const c = DJ.engine.getCtx();
     const out = c.createGain(); out.gain.value = 0.9; out.connect(c.destination);
@@ -263,8 +263,26 @@ DJ.learn = (() => {
   function setStatus(txt) { const s = $('#lp-status'); if (s) { s.textContent = txt; s.classList.toggle('on', !!txt); } }
   function updateDemoButton(playing) { const b = $('#lp-demo'); if (b) b.textContent = playing ? '■ Parar exemplo' : '▶ Ouvir antes e depois'; }
 
+  // Estilos musicais viram termos automaticamente ("style_funk", "style_trap"...).
+  function getTerm(id) {
+    if (C.terms[id]) return C.terms[id];
+    const m = id.match(/^style_(\w+)$/);
+    const s = m && DJ.styles && DJ.styles.S[m[1]];
+    if (!s) return null;
+    return { title: `${s.name} (${s.family})`, simple: s.simple, tech: s.tech, sound: `Uma batida de ${s.name} em ${s.bpm} BPM, criada pelo app.`, tip: `Faixa típica: ${s.range[0]}–${s.range[1]} BPM.`, demo: 'style:' + m[1] };
+  }
+  function styleDemo(styleId) {
+    return async (c, out, t) => {
+      const s = DJ.styles.S[styleId];
+      const pat = DJ.seq.generateIdea(styleId, { seed: 7, bpm: s.bpm, key: s.key });
+      const buf = await DJ.seq.render(pat, 4, { tail: 0.5 });
+      src(c, buf, out, t, buf.duration, { loop: false });
+      return [[0, `Tocando: ${s.name}`], [buf.duration, null]];
+    };
+  }
+
   function showTerm(id, open = true) {
-    const t = C.terms[id];
+    const t = getTerm(id);
     if (!t || current === id) { if (open) openPanel(); return; }
     current = id;
     stopDemo();
@@ -275,7 +293,7 @@ DJ.learn = (() => {
       h('div', { class: 'lp-sec' }, h('h4', {}, 'Em palavras simples'), h('p', {}, t.simple)),
       h('div', { class: 'lp-sec tech' }, h('h4', {}, 'Técnico'), h('p', {}, t.tech)),
     );
-    if (t.demo && DEMOS[t.demo]) {
+    if (t.demo && (DEMOS[t.demo] || t.demo.startsWith('style:'))) {
       body.append(h('div', { class: 'lp-sec sound' },
         h('h4', {}, 'Como soa'),
         t.sound ? h('p', {}, t.sound) : null,

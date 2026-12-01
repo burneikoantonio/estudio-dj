@@ -15,27 +15,7 @@ DJ.library = (() => {
   const emit = () => listeners.forEach((fn) => fn());
   const on = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
 
-  function openDb() {
-    return new Promise((resolve, reject) => {
-      const r = indexedDB.open('estudio-dj', 1);
-      r.onupgradeneeded = () => {
-        const d = r.result;
-        d.createObjectStore('tracks', { keyPath: 'id' });
-        d.createObjectStore('meta');
-      };
-      r.onsuccess = () => resolve(r.result);
-      r.onerror = () => reject(r.error);
-    });
-  }
-  function tx(store, mode, fn) {
-    return new Promise((resolve, reject) => {
-      const t = db.transaction(store, mode);
-      const s = t.objectStore(store);
-      const res = fn(s);
-      t.oncomplete = () => resolve(res && 'result' in res ? res.result : undefined);
-      t.onerror = () => reject(t.error);
-    });
-  }
+  const tx = (...a) => DJ.db.tx(...a);
   const putTrack = (tr) => tx('tracks', 'readwrite', (s) => s.put(stripRuntime(tr)));
   const delTrack = (id) => tx('tracks', 'readwrite', (s) => s.delete(id));
   const getMeta = (k) => tx('meta', 'readonly', (s) => s.get(k));
@@ -47,7 +27,7 @@ DJ.library = (() => {
   }
 
   async function init() {
-    db = await openDb();
+    db = await DJ.db.open();
     tracks = (await tx('tracks', 'readonly', (s) => s.getAll())) || [];
     tracks.sort((a, b) => (a.addedAt || 0) - (b.addedAt || 0));
     dirHandle = await getMeta('dirHandle').catch(() => null);
@@ -211,7 +191,7 @@ DJ.library = (() => {
   }
 
   return {
-    init, on, addFiles, openFolder, reconnectFolder, addDemoTracks, prepare, analyzeAll, analyzeTrack, save, remove, match, suggest,
+    init, on, addFiles, openFolder, reconnectFolder, addDemoTracks, prepare, getBuffer, analyzeAll, analyzeTrack, save, remove, match, suggest,
     get tracks() { return tracks; },
     get hasFolder() { return !!dirHandle; },
     get folderNeedsPermission() { return folderNeedsPermission; },
