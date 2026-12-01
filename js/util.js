@@ -52,7 +52,7 @@ DJ.util = (() => {
 
   // Tom musical → notação Camelot (usada por DJs para mixagem harmônica).
   const NOTE_NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
-  const NOTE_PT = ['Dó', 'Dó#', 'Ré', 'Mi♭', 'Mi', 'Fá', 'Fá#', 'Sol', 'Lá♭', 'Lá', 'Si♭', 'Si'];
+  const NOTE_PT = ['Dó', 'Dó#', 'Ré', 'Mi', 'Mi', 'Fá', 'Fá#', 'Sol', 'Lá', 'Lá', 'Si', 'Si'];
   const CAMELOT_MAJOR = { 0: 8, 7: 9, 2: 10, 9: 11, 4: 12, 11: 1, 6: 2, 1: 3, 8: 4, 3: 5, 10: 6, 5: 7 };
   const CAMELOT_MINOR = { 9: 8, 4: 9, 11: 10, 6: 11, 1: 12, 8: 1, 3: 2, 10: 3, 5: 4, 0: 5, 7: 6, 2: 7 };
 

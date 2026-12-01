@@ -28,7 +28,7 @@ DJ.app = DJ.app || {};
       list.filter((t) => !q || `${t.title} ${t.artist}`.toLowerCase().includes(q)).forEach((t) => {
         const ki = DJ.util.keyInfo(t.analysis?.key);
         box.append(h('button', { class: 'pick-item', onclick: () => { chosen = t; d.close(); } },
-          h('b', {}, t.title), h('span', { class: 'muted small' }, `${t.artist || ''} · ${t.analysis ? t.analysis.bpm.toFixed(0) + ' BPM' : ''} ${ki ? '· ' + ki.camelot : ''} ${t.hasStems ? '· ✂ já separada' : ''}`)));
+          h('b', {}, t.title), h('span', { class: 'muted small' }, `${t.artist || ''} · ${t.analysis ? t.analysis.bpm.toFixed(0) + ' BPM' : ''} ${ki ? '· ' + ki.camelot : ''} ${t.hasStems ? '· já separada' : ''}`)));
       });
       if (!box.children.length) box.append(h('div', { class: 'muted' }, 'Nenhuma música. Adicione músicas na Biblioteca.'));
     };
@@ -45,7 +45,7 @@ DJ.app = DJ.app || {};
     items.forEach((it) => {
       const row = h('div', { class: 'pick-row' },
         h('button', { class: 'pick-item', onclick: () => { chosen = it.value; d.close(); } }, h('b', {}, it.label), h('span', { class: 'muted small' }, it.sub || '')),
-        onDelete ? h('button', { class: 'btn small ghost', title: 'Apagar', onclick: async () => { if (confirm(`Apagar "${it.label}"?`)) { await onDelete(it.value); row.remove(); } } }, '🗑') : null);
+        onDelete ? h('button', { class: 'btn small ghost', title: 'Apagar', onclick: async () => { if (confirm(`Apagar "${it.label}"?`)) { await onDelete(it.value); row.remove(); } } }, 'Apagar') : null);
       box.append(row);
     });
     const d = modal(title, box);
@@ -123,7 +123,7 @@ DJ.app = DJ.app || {};
     const meter = h('div', { class: 'meter' }, h('i'));
     const recBtn = h('button', { class: 'btn rec big' }, '● Gravar');
     const ctl = voiceControls(opts);
-    const listenBtn = h('button', { class: 'btn', disabled: true }, '▶ Ouvir');
+    const listenBtn = h('button', { class: 'btn', disabled: true }, '▶︎ Ouvir');
     const applyBtn = h('button', { class: 'btn', disabled: true }, '✓ Aplicar tratamento');
     const name = h('input', { type: 'text', value: `Minha voz ${new Date().toLocaleTimeString().slice(0, 5)}` });
     const useBtn = h('button', { class: 'btn primary', disabled: true }, 'Usar esta voz');
@@ -160,7 +160,7 @@ DJ.app = DJ.app || {};
     };
     useBtn.onclick = () => { result = { buffer: processed, name: name.value || 'Minha voz' }; d.close(); };
 
-    const d = modal('🎙 Gravar voz', h('div', { class: 'rec-dialog' },
+    const d = modal('Gravar voz', h('div', { class: 'rec-dialog' },
       h('div', { class: 'row' }, recBtn, meter), status,
       h('h4', {}, 'Tratamento da voz'), ctl.el,
       h('div', { class: 'row' }, listenBtn, applyBtn),

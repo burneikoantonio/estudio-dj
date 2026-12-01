@@ -117,7 +117,7 @@ DJ.spotify = (() => {
     if (!clientId || !connected) {
       const input = h('input', { type: 'text', placeholder: 'Cole aqui o Client ID do seu app do Spotify', value: clientId || '', class: 'sp-input' });
       root.append(
-        h('h3', {}, '🟢 Spotify ', h('span', { class: 'q', dataset: { learn: 'spotify' } }, '?')),
+        h('h3', {}, 'Spotify ', h('span', { class: 'q', dataset: { learn: 'spotify' } }, '?')),
         h('p', { class: 'muted' }, 'Ligando o Spotify, o app lê suas playlists para sugerir o que remixar e cria playlists para você. Precisa fazer uma vez só:'),
         h('ol', { class: 'sp-steps' },
           h('li', {}, 'Entre em ', h('a', { href: 'https://developer.spotify.com/dashboard', target: '_blank', rel: 'noopener' }, 'developer.spotify.com/dashboard'), ' com a sua conta Premium e clique em "Create app".'),
@@ -131,7 +131,7 @@ DJ.spotify = (() => {
     const list = h('div', { class: 'sp-playlists' });
     const detail = h('div', { class: 'sp-detail' });
     root.append(
-      h('div', { class: 'sp-head' }, h('h3', {}, '🟢 Spotify conectado'),
+      h('div', { class: 'sp-head' }, h('h3', {}, 'Spotify conectado'),
         h('button', { class: 'btn small', onclick: () => loadPlaylists().catch((e) => toast(e.message)) }, '↻ Atualizar playlists'),
         h('button', { class: 'btn small ghost', onclick: logout }, 'Desconectar')),
       h('div', { class: 'sp-body' }, list, detail),
@@ -159,7 +159,7 @@ DJ.spotify = (() => {
         return h('div', { class: `sp-tr ${local ? 'have' : ''}` },
           h('span', {}, local ? '✓' : '·'),
           h('span', { class: 'sp-name' }, `${t.name} — ${t.artists.map((a) => a.name).join(', ')}`),
-          local ? h('button', { class: 'btn small', onclick: () => DJ.app.openRemixFor(local) }, '🎤 Remixar') : h('span', { class: 'muted small' }, 'sem arquivo no PC'));
+          local ? h('button', { class: 'btn small', onclick: () => DJ.app.openRemixFor(local) }, 'Remixar') : h('span', { class: 'muted small' }, 'sem arquivo no PC'));
       });
       root.innerHTML = '';
       root.append(

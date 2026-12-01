@@ -41,9 +41,9 @@ DJ.myremixes = (() => {
     if (!it) { el.classList.add('hidden'); return; }
     el.classList.remove('hidden');
     el.append(
-      h('button', { class: 'btn', onclick: () => (audio.paused ? audio.play() : audio.pause()) }, audio.paused ? '▶' : '❚❚'),
-      h('button', { class: 'btn small', onclick: () => qi > 0 && play(queue, qi - 1) }, '⏮'),
-      h('button', { class: 'btn small', onclick: () => qi + 1 < queue.length && play(queue, qi + 1) }, '⏭'),
+      h('button', { class: 'btn', onclick: () => (audio.paused ? audio.play() : audio.pause()) }, audio.paused ? '▶︎' : '❚❚'),
+      h('button', { class: 'btn small', onclick: () => qi > 0 && play(queue, qi - 1) }, 'Anterior'),
+      h('button', { class: 'btn small', onclick: () => qi + 1 < queue.length && play(queue, qi + 1) }, 'PrÃ³xima'),
       h('div', { class: 'rp-info' }, h('b', {}, it.name), h('span', { class: 'muted small' }, it.genre || '')),
       h('div', { id: 'rp-bar', class: 'rp-bar', onclick: (e) => { const r = e.currentTarget.getBoundingClientRect(); audio.currentTime = (e.clientX - r.left) / r.width * audio.duration; } }, h('i')),
       h('span', { id: 'rp-time', class: 'small' }, ''),
@@ -61,21 +61,21 @@ DJ.myremixes = (() => {
 
     const folder = DJ.exporter.folderName;
     root.append(h('div', { class: 'panel mr-top' },
-      h('div', {}, h('h2', {}, '🏷️ Meus remixes'), h('p', { class: 'muted' }, 'Suas músicas prontas, separadas por seção. A seção vem do estilo do remix, e você pode criar as suas e mover músicas entre elas.')),
+      h('div', {}, h('h2', {}, 'Meus remixes'), h('p', { class: 'muted' }, 'Suas músicas prontas, separadas por seção. A seção vem do estilo do remix, e você pode criar as suas e mover músicas entre elas.')),
       h('div', { class: 'mr-actions' },
         h('button', { class: 'btn', onclick: async () => { const n = prompt('Nome da nova seção (ex.: "Piseiro do João", "Treino", "Festa"):'); if (n) { custom.push(n); await DJ.db.setMeta('remixSections', custom); render(); } } }, '＋ Nova seção'),
-        h('button', { class: 'btn', onclick: async () => { try { const n = await DJ.exporter.chooseFolder(); toast(`Pasta escolhida: ${n}`); render(); } catch (e) { if (e.name !== 'AbortError') toast(e.message); } } }, folder ? `📁 Pasta do Spotify: ${folder}` : '📁 Escolher pasta do Spotify'),
+        h('button', { class: 'btn', onclick: async () => { try { const n = await DJ.exporter.chooseFolder(); toast(`Pasta escolhida: ${n}`); render(); } catch (e) { if (e.name !== 'AbortError') toast(e.message); } } }, folder ? `Pasta do Spotify: ${folder}` : 'Escolher pasta do Spotify'),
         h('span', { class: 'q', dataset: { learn: 'spotifylocal' } }, '?'))));
 
-    if (!items.length && !custom.length) root.append(h('div', { class: 'empty panel' }, 'Nenhum remix ainda. Vá em 🎤 Remix, crie o seu e clique em "Finalizar".'));
+    if (!items.length && !custom.length) root.append(h('div', { class: 'empty panel' }, 'Nenhum remix ainda. Vá em Remix, crie o seu e clique em "Finalizar".'));
 
     for (const [g, list] of groups) {
       const sec = h('div', { class: 'panel mr-section' },
         h('div', { class: 'mr-head' }, h('h3', {}, g, h('span', { class: 'muted small' }, ` · ${list.length} música(s)`)),
-          list.length ? h('button', { class: 'btn small', onclick: () => play(list, 0) }, '▶ Tocar seção') : null,
-          list.length && DJ.spotify.connected ? h('button', { class: 'btn small', title: 'Cria no Spotify uma playlist com as músicas ORIGINAIS usadas nesses remixes', onclick: () => spotifyPlaylist(g, list) }, '🟢 Playlist das originais') : null,
-          h('button', { class: 'btn small ghost', onclick: async () => { const n = prompt('Novo nome da seção:', g); if (!n) return; for (const it of list) { it.genre = n; await DJ.db.put('remixes', it); } custom = custom.map((c) => (c === g ? n : c)); await DJ.db.setMeta('remixSections', custom); render(); } }, '✏'),
-          !list.length ? h('button', { class: 'btn small ghost', onclick: async () => { custom = custom.filter((c) => c !== g); await DJ.db.setMeta('remixSections', custom); render(); } }, '🗑') : null));
+          list.length ? h('button', { class: 'btn small', onclick: () => play(list, 0) }, '▶︎ Tocar seção') : null,
+          list.length && DJ.spotify.connected ? h('button', { class: 'btn small', title: 'Cria no Spotify uma playlist com as músicas ORIGINAIS usadas nesses remixes', onclick: () => spotifyPlaylist(g, list) }, 'Playlist das originais') : null,
+          h('button', { class: 'btn small ghost', onclick: async () => { const n = prompt('Novo nome da seção:', g); if (!n) return; for (const it of list) { it.genre = n; await DJ.db.put('remixes', it); } custom = custom.map((c) => (c === g ? n : c)); await DJ.db.setMeta('remixSections', custom); render(); } }, 'Renomear'),
+          !list.length ? h('button', { class: 'btn small ghost', onclick: async () => { custom = custom.filter((c) => c !== g); await DJ.db.setMeta('remixSections', custom); render(); } }, 'Apagar') : null));
       list.forEach((it, i) => sec.append(row(it, list, i)));
       root.append(sec);
     }
@@ -83,16 +83,16 @@ DJ.myremixes = (() => {
 
   function row(it, list, i) {
     return h('div', { class: 'mr-row' },
-      h('button', { class: 'btn small primary', onclick: () => play(list, i) }, '▶'),
+      h('button', { class: 'btn small primary', onclick: () => play(list, i) }, '▶︎'),
       h('div', { class: 'mr-name' }, h('b', {}, it.name), h('span', { class: 'muted small' }, `${fmtTime(it.duration)} · ${(it.format || 'mp3').toUpperCase()} · ${new Date(it.createdAt).toLocaleDateString()}`)),
-      h('button', { class: `btn small ghost ${it.likes > 0 ? 'on' : ''}`, title: 'Curti (o app aprende seu gosto)', onclick: async () => { it.likes = 1; await DJ.db.put('remixes', it); DJ.taste.record('like', { styleId: it.styleId }); render(); } }, '👍'),
-      h('button', { class: `btn small ghost ${it.likes < 0 ? 'on' : ''}`, title: 'Não curti', onclick: async () => { it.likes = -1; await DJ.db.put('remixes', it); DJ.taste.record('dislike', { styleId: it.styleId }); render(); } }, '👎'),
-      h('button', { class: 'btn small ghost', title: 'Mover para outra seção', onclick: async () => { const names = await sectionNames(); const n = prompt(`Mover para qual seção?\n(${names.join(', ')})`, it.genre); if (n) { it.genre = n; await DJ.db.put('remixes', it); render(); } } }, '↔ Seção'),
-      it.projectId ? h('button', { class: 'btn small ghost', title: 'Abrir o projeto para editar', onclick: async () => { const p = await DJ.studio.load(it.projectId); if (p) DJ.studioUI.open(p); else toast('Projeto não encontrado.'); } }, '✏ Editar') : null,
-      h('button', { class: 'btn small ghost', title: 'Colocar na Biblioteca para tocar no modo DJ', onclick: async () => { const f = new File([it.blob], `${DJ.exporter.safeName(it.name)}.${it.format || 'mp3'}`, { type: it.blob.type }); await DJ.library.addFiles([f]); toast('Na Biblioteca do DJ!'); } }, '🎛 Usar no DJ'),
-      h('button', { class: 'btn small ghost', title: 'Salvar na pasta do Spotify', onclick: async () => { try { const pth = await DJ.exporter.saveToFolder(it.blob, `${DJ.exporter.safeName(it.name)}.${it.format || 'mp3'}`); toast(`Salvo em ${pth}`); } catch (e) { toast(e.message); } } }, '🟢 Pasta Spotify'),
-      h('button', { class: 'btn small ghost', title: 'Baixar arquivo', onclick: () => DJ.exporter.download(it.blob, `${DJ.exporter.safeName(it.name)}.${it.format || 'mp3'}`) }, '⬇'),
-      h('button', { class: 'btn small ghost', title: 'Apagar', onclick: async () => { if (confirm(`Apagar "${it.name}" de Meus remixes?`)) { await DJ.db.del('remixes', it.id); render(); } } }, '🗑'));
+      h('button', { class: `btn small ghost ${it.likes > 0 ? 'on' : ''}`, title: 'Curti (o app aprende seu gosto)', onclick: async () => { it.likes = 1; await DJ.db.put('remixes', it); DJ.taste.record('like', { styleId: it.styleId }); render(); } }, 'Curti'),
+      h('button', { class: `btn small ghost ${it.likes < 0 ? 'on' : ''}`, title: 'Não curti', onclick: async () => { it.likes = -1; await DJ.db.put('remixes', it); DJ.taste.record('dislike', { styleId: it.styleId }); render(); } }, 'NÃ£o curti'),
+      h('button', { class: 'btn small ghost', title: 'Mover para outra seção', onclick: async () => { const names = await sectionNames(); const n = prompt(`Mover para qual seção?\n(${names.join(', ')})`, it.genre); if (n) { it.genre = n; await DJ.db.put('remixes', it); render(); } } }, 'Seção'),
+      it.projectId ? h('button', { class: 'btn small ghost', title: 'Abrir o projeto para editar', onclick: async () => { const p = await DJ.studio.load(it.projectId); if (p) DJ.studioUI.open(p); else toast('Projeto não encontrado.'); } }, 'Editar') : null,
+      h('button', { class: 'btn small ghost', title: 'Colocar na Biblioteca para tocar no modo DJ', onclick: async () => { const f = new File([it.blob], `${DJ.exporter.safeName(it.name)}.${it.format || 'mp3'}`, { type: it.blob.type }); await DJ.library.addFiles([f]); toast('Na Biblioteca do DJ!'); } }, 'Usar no DJ'),
+      h('button', { class: 'btn small ghost', title: 'Salvar na pasta do Spotify', onclick: async () => { try { const pth = await DJ.exporter.saveToFolder(it.blob, `${DJ.exporter.safeName(it.name)}.${it.format || 'mp3'}`); toast(`Salvo em ${pth}`); } catch (e) { toast(e.message); } } }, 'Pasta Spotify'),
+      h('button', { class: 'btn small ghost', title: 'Baixar arquivo', onclick: () => DJ.exporter.download(it.blob, `${DJ.exporter.safeName(it.name)}.${it.format || 'mp3'}`) }, 'Baixar'),
+      h('button', { class: 'btn small ghost', title: 'Apagar', onclick: async () => { if (confirm(`Apagar "${it.name}" de Meus remixes?`)) { await DJ.db.del('remixes', it.id); render(); } } }, 'Apagar'));
   }
 
   async function spotifyPlaylist(name, list) {

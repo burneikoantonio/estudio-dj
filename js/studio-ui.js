@@ -10,7 +10,9 @@ DJ.studioUI = (() => {
   let sel = null; // { track, clip }
   let raf = null;
   let dirty = false;
-  const root = () => $('#view-remix');
+  const root = () => $("#view-remix");
+  // cores das faixas vêm das capas (tema)
+  const kc = (kind) => ({ vocal: "var(--a)", song: "var(--a)", beat: "var(--b)", fx: "var(--b)", inst: "var(--botao)", voice: "var(--botao)" }[kind] || "var(--botao)");
 
   // =================== início (sem projeto aberto) ===================
   async function home() {
@@ -23,19 +25,19 @@ DJ.studioUI = (() => {
       h('div', { class: 'studio-home' },
         h('div', { class: 'panel start-cards' },
           h('h2', {}, 'O que você quer fazer?'),
-          h('button', { class: 'start-card', onclick: () => wizard() }, h('b', {}, '🎤 Remix: voz + nova batida'), h('span', {}, 'Pega o vocal de uma música e coloca uma batida de outro estilo (trap, funk, piseiro...) ou a batida de outra música. O app recomenda os estilos e você ouve uma prévia antes.')),
-          h('button', { class: 'start-card', onclick: () => editSong() }, h('b', {}, '✂ Editar uma música'), h('span', {}, 'Corta partes, repete o refrão, muda a ordem, põe efeitos e sons, e separa os instrumentos se quiser.')),
-          h('button', { class: 'start-card', onclick: () => blank() }, h('b', {}, '🧩 Projeto em branco'), h('span', {}, 'Começa do zero: grave sua voz, traga batidas do "Criar beat" e partes de músicas.'))),
+          h('button', { class: 'start-card', onclick: () => wizard() }, h('b', {}, 'Remix: voz + nova batida'), h('span', {}, 'Pega o vocal de uma música e coloca uma batida de outro estilo (trap, funk, piseiro...) ou a batida de outra música. O app recomenda os estilos e você ouve uma prévia antes.')),
+          h('button', { class: 'start-card', onclick: () => editSong() }, h('b', {}, 'Editar uma música'), h('span', {}, 'Corta partes, repete o refrão, muda a ordem, põe efeitos e sons, e separa os instrumentos se quiser.')),
+          h('button', { class: 'start-card', onclick: () => blank() }, h('b', {}, 'Projeto em branco'), h('span', {}, 'Começa do zero: grave sua voz, traga batidas do "Criar beat" e partes de músicas.'))),
         h('div', { class: 'panel' },
-          h('h3', {}, '💡 Sugestões para remixar ', h('span', { class: 'q', dataset: { learn: 'recs' } }, '?')),
+          h('h3', {}, 'Sugestões para remixar ', h('span', { class: 'q', dataset: { learn: 'recs' } }, '?')),
           recs.length ? h('div', { class: 'rec-list' }, ...recs.map((x) => h('div', { class: 'rec-item' },
             h('div', {}, h('b', {}, x.t.title), h('div', { class: 'muted small' }, x.why)),
             h('button', { class: 'btn small primary', onclick: () => wizard(x.t) }, 'Remixar')))) : h('p', { class: 'muted' }, 'Adicione músicas na Biblioteca para receber sugestões. Quanto mais você usar e curtir, melhores ficam.')),
         h('div', { class: 'panel' },
-          h('h3', {}, '📂 Meus projetos'),
+          h('h3', {}, 'Meus projetos'),
           projects.length ? h('div', { class: 'proj-list' }, ...projects.map((p) => h('div', { class: 'proj-item' },
             h('button', { class: 'pick-item', onclick: () => open(p) }, h('b', {}, p.name), h('span', { class: 'muted small' }, `${p.genre || 'Sem estilo'} · ${Math.round(p.bpm)} BPM · ${new Date(p.updatedAt).toLocaleDateString()}`)),
-            h('button', { class: 'btn small ghost', title: 'Apagar projeto', onclick: async () => { if (confirm(`Apagar o projeto "${p.name}"?`)) { await S.remove(p); home(); } } }, '🗑')))) : h('p', { class: 'muted' }, 'Nenhum projeto ainda.'))));
+            h('button', { class: 'btn small ghost', title: 'Apagar projeto', onclick: async () => { if (confirm(`Apagar o projeto "${p.name}"?`)) { await S.remove(p); home(); } } }, 'Apagar')))) : h('p', { class: 'muted' }, 'Nenhum projeto ainda.'))));
   }
 
   // =================== assistente de remix ===================
@@ -70,7 +72,7 @@ DJ.studioUI = (() => {
 
     async function preview(styleId, btn) {
       stopPrev();
-      btn.textContent = '⏳';
+      btn.textContent = '...';
       try {
         const fit = ST.fitTempo(styleId, a.bpm);
         seeds[styleId] = seeds[styleId] || Date.now();
@@ -89,25 +91,25 @@ DJ.studioUI = (() => {
         previewing = [s1, s2];
         DJ.taste.record('preview', { styleId });
         btn.textContent = '■ Parar';
-        btn.onclick = () => { stopPrev(); btn.textContent = '▶ Prévia'; btn.onclick = () => preview(styleId, btn); };
-      } catch (e) { btn.textContent = '▶ Prévia'; toast(e.message); }
+        btn.onclick = () => { stopPrev(); btn.textContent = '▶︎ Prévia'; btn.onclick = () => preview(styleId, btn); };
+      } catch (e) { btn.textContent = '▶︎ Prévia'; toast(e.message); }
     }
 
     const card = (rec) => {
       const s = ST.S[rec.id];
-      const pv = h('button', { class: 'btn' }, '▶ Prévia');
+      const pv = h('button', { class: 'btn' }, '▶︎ Prévia');
       pv.onclick = () => preview(rec.id, pv);
       return h('div', { class: 'style-card' },
         h('div', { class: 'sc-head' }, h('b', {}, s.name), h('span', { class: 'tag' }, s.family)),
         h('p', {}, rec.simple),
-        h('p', { class: 'muted small' }, '🔧 ', rec.tech),
+        h('p', { class: 'muted small' }, '', rec.tech),
         h('div', { class: 'row' }, pv,
-          h('button', { class: 'btn small ghost', title: 'Gostei', onclick: (e) => { DJ.taste.record('like', { styleId: rec.id }); e.target.classList.add('on'); } }, '👍'),
-          h('button', { class: 'btn small ghost', title: 'Não gostei', onclick: (e) => { DJ.taste.record('dislike', { styleId: rec.id }); e.target.classList.add('on'); } }, '👎'),
+          h('button', { class: 'btn small ghost', title: 'Gostei', onclick: (e) => { DJ.taste.record('like', { styleId: rec.id }); e.target.classList.add('on'); } }, 'Curti'),
+          h('button', { class: 'btn small ghost', title: 'Não gostei', onclick: (e) => { DJ.taste.record('dislike', { styleId: rec.id }); e.target.classList.add('on'); } }, 'NÃ£o curti'),
           h('button', { class: 'btn primary', onclick: () => { stopPrev(); d.close(); buildStyleRemix(tr, stems, rec.id, seeds[rec.id] || Date.now()); } }, 'Usar este')));
     };
     const allSel = h('select', {}, ...ST.list().map((id) => h('option', { value: id }, `${ST.S[id].name} (${ST.S[id].family})`)));
-    const allPv = h('button', { class: 'btn' }, '▶ Prévia');
+    const allPv = h('button', { class: 'btn' }, '▶︎ Prévia');
     allPv.onclick = () => preview(allSel.value, allPv);
 
     const d = DJ.app.modal(`2/3 · Que batida combina com "${tr.title}"?`, h('div', { class: 'wizard' },
@@ -116,7 +118,7 @@ DJ.studioUI = (() => {
       h('div', { class: 'row' }, h('span', {}, 'Ou escolha qualquer estilo: '), allSel, allPv, h('button', { class: 'btn', onclick: () => { stopPrev(); d.close(); buildStyleRemix(tr, stems, allSel.value, seeds[allSel.value] || Date.now()); } }, 'Usar')),
       h('hr'),
       h('div', { class: 'row' }, h('b', {}, 'Ou: usar a batida de OUTRA música '), h('span', { class: 'q', dataset: { learn: 'mashup' } }, '?'),
-        h('button', { class: 'btn', onclick: async () => { stopPrev(); d.close(); const b = await DJ.app.pickTrack('Usar a batida (instrumental) de qual música?', DJ.library.tracks.filter((t) => t.analysis && t.id !== tr.id)); if (b) buildMashup(tr, stems, b); } }, '🎵 Escolher música da batida'))), { wide: true });
+        h('button', { class: 'btn', onclick: async () => { stopPrev(); d.close(); const b = await DJ.app.pickTrack('Usar a batida (instrumental) de qual música?', DJ.library.tracks.filter((t) => t.analysis && t.id !== tr.id)); if (b) buildMashup(tr, stems, b); } }, 'Escolher música da batida'))), { wide: true });
     d.addEventListener('close', stopPrev);
   }
 
@@ -290,18 +292,18 @@ DJ.studioUI = (() => {
       h('span', { class: 'tag' }, `${Math.round(p.bpm * 10) / 10} BPM`),
       ki ? h('span', { class: 'tag' }, `${ki.namePt} (${ki.camelot})`) : null,
       p.genre ? h('span', { class: 'tag' }, p.genre) : null,
-      h('button', { id: 'st-play', class: 'btn big primary', onclick: togglePlay }, S.player.playing ? '■ Parar' : '▶ Tocar'),
+      h('button', { id: 'st-play', class: 'btn big primary', onclick: togglePlay }, S.player.playing ? '■ Parar' : '▶︎ Tocar'),
       h('span', { id: 'st-pos', class: 'st-pos' }, '0:00'),
-      h('button', { id: 'st-save', class: 'btn', onclick: async () => { await S.save(p); dirty = false; $('#st-save').classList.remove('primary'); toast('Projeto salvo.'); } }, '💾 Salvar'),
+      h('button', { id: 'st-save', class: 'btn', onclick: async () => { await S.save(p); dirty = false; $('#st-save').classList.remove('primary'); toast('Projeto salvo.'); } }, 'Salvar'),
       h('button', { class: 'btn primary', onclick: () => finish() }, '✓ Finalizar / exportar'));
 
     const addBar = h('div', { class: 'st-add' },
       h('span', { class: 'lbl' }, 'Adicionar: '),
-      h('button', { class: 'btn small', onclick: addVoice }, '🎙 Gravar voz'),
-      h('button', { class: 'btn small', onclick: addFx }, '💥 Efeito sonoro'),
-      h('button', { class: 'btn small', onclick: addPart }, '🎵 Parte de uma música'),
-      h('button', { class: 'btn small', onclick: addBeat }, '🥁 Batida de um estilo'),
-      p.tracks.some((t) => t.kind === 'song') ? h('button', { class: 'btn small', onclick: splitStems }, '✂ Separar instrumentos') : null,
+      h('button', { class: 'btn small', onclick: addVoice }, 'Gravar voz'),
+      h('button', { class: 'btn small', onclick: addFx }, 'Efeito sonoro'),
+      h('button', { class: 'btn small', onclick: addPart }, 'Parte de uma música'),
+      h('button', { class: 'btn small', onclick: addBeat }, 'Batida de um estilo'),
+      p.tracks.some((t) => t.kind === 'song') ? h('button', { class: 'btn small', onclick: splitStems }, 'Separar instrumentos') : null,
       h('span', { class: 'lbl sep' }, 'Zoom'),
       (() => { const z = h('input', { type: 'range', min: 4, max: 40, value: pxPerBeat }); z.addEventListener('input', () => { pxPerBeat = +z.value; drawTimeline(); }); return z; })());
 
@@ -324,11 +326,11 @@ DJ.studioUI = (() => {
     const actions = s ? h('div', { class: 'sec-actions' },
       h('span', {}, `Parte selecionada: `, h('b', {}, s.name)),
       h('button', { class: 'btn small', title: 'Toca de novo essa parte logo depois dela', onclick: () => op(() => S.duplicateRange(proj, s.start, s.end, s.name.replace(/\s\d+$/, '') + ' (repetido)')) }, '⧉ Repetir mais uma vez'),
-      h('button', { class: 'btn small', onclick: () => { if (confirm(`Tirar "${s.name}" da música?`)) op(() => { S.deleteRange(proj, s.start, s.end); selSection = -1; }); } }, '✂ Tirar esta parte'),
-      h('button', { class: 'btn small', onclick: () => op(() => { S.moveSection(proj, selSection, -1); selSection = Math.max(0, selSection - 1); }) }, '◀ Mover antes'),
-      h('button', { class: 'btn small', onclick: () => op(() => { S.moveSection(proj, selSection, 1); selSection = Math.min(proj.sections.length - 1, selSection + 1); }) }, 'Mover depois ▶'),
-      h('button', { class: 'btn small', onclick: () => { const n = prompt('Nome da parte:', s.name); if (n) { s.name = n; markDirty(); render(); } } }, '✏ Renomear'),
-      h('button', { class: 'btn small', onclick: () => playFrom(s.start, { start: s.start, end: s.end }) }, '🔁 Ouvir em loop'),
+      h('button', { class: 'btn small', onclick: () => { if (confirm(`Tirar "${s.name}" da música?`)) op(() => { S.deleteRange(proj, s.start, s.end); selSection = -1; }); } }, 'Tirar esta parte'),
+      h('button', { class: 'btn small', onclick: () => op(() => { S.moveSection(proj, selSection, -1); selSection = Math.max(0, selSection - 1); }) }, '◀︎ Mover antes'),
+      h('button', { class: 'btn small', onclick: () => op(() => { S.moveSection(proj, selSection, 1); selSection = Math.min(proj.sections.length - 1, selSection + 1); }) }, 'Mover depois ▶︎'),
+      h('button', { class: 'btn small', onclick: () => { const n = prompt('Nome da parte:', s.name); if (n) { s.name = n; markDirty(); render(); } } }, 'Renomear'),
+      h('button', { class: 'btn small', onclick: () => playFrom(s.start, { start: s.start, end: s.end }) }, 'Ouvir em loop'),
       h('span', { class: 'lbl sep' }, 'Efeito só nesta parte:'),
       ...[['Nenhum', null], ['Abafado', { filter: -0.6 }], ['Fino', { filter: 0.55 }], ['Eco', { echo: 0.5 }], ['Reverb', { reverb: 0.6 }]].map(([lbl, fx]) =>
         h('button', { class: 'btn small ghost', onclick: () => op(() => sectionFx(s, fx)) }, lbl)),
@@ -376,7 +378,7 @@ DJ.studioUI = (() => {
     const vol = h('input', { type: 'range', min: 0, max: 1, step: 0.01, value: t.vol, title: 'Volume' });
     vol.addEventListener('input', () => { t.vol = +vol.value; S.player.refreshMix(proj); markDirty(); });
     const fxSel = (k, label) => { const r = h('input', { type: 'range', min: k === 'filter' ? -1 : 0, max: 1, step: 0.05, value: t.fx[k] || 0, title: label }); r.addEventListener('change', () => { t.fx[k] = +r.value; markDirty(); if (S.player.playing) playFrom(S.player.position()); }); r.addEventListener('dblclick', () => { t.fx[k] = 0; r.value = 0; markDirty(); }); return h('label', { class: 'mini-fx' }, label, r); };
-    return h('div', { class: 'st-head', style: `--c:${t.color}` },
+    return h('div', { class: 'st-head', style: `--c:${kc(t.kind)}` },
       h('div', { class: 'st-tname' }, h('b', { title: t.name }, t.name),
         h('button', { class: `btn small ${t.mute ? 'on' : ''}`, title: 'Silenciar', onclick: () => { t.mute = !t.mute; S.player.refreshMix(proj); markDirty(); drawTimeline(); } }, 'M'),
         h('button', { class: `btn small ${t.solo ? 'on' : ''}`, title: 'Ouvir só esta', onclick: () => { t.solo = !t.solo; S.player.refreshMix(proj); markDirty(); drawTimeline(); } }, 'S'),
@@ -393,7 +395,7 @@ DJ.studioUI = (() => {
     const d = buf.getChannelData(0), sr = buf.sampleRate;
     const bs = S.beatSec(proj);
     const t0 = c.offset, t1 = c.offset + c.len * bs;
-    g.fillStyle = 'rgba(255,255,255,0.55)';
+    g.fillStyle = DJ.theme ? DJ.theme.rgba("texto", 0.55) : "rgba(128,128,128,0.55)";
     for (let x = 0; x < W; x++) {
       const a = Math.floor((t0 + (t1 - t0) * x / W) * sr), b = Math.floor((t0 + (t1 - t0) * (x + 1) / W) * sr);
       let mx = 0; for (let i = a; i < b && i < d.length; i += 8) { const v = Math.abs(d[i]); if (v > mx) mx = v; }
@@ -402,7 +404,7 @@ DJ.studioUI = (() => {
   }
 
   function clipEl(t, c) {
-    const el = h('div', { class: `st-clip ${sel?.clip === c ? 'sel' : ''} ${c.fx ? 'has-fx' : ''}`, style: `left:${c.start * pxPerBeat}px;width:${Math.max(4, c.len * pxPerBeat)}px;--c:${t.color}`, title: c.name || '' },
+    const el = h('div', { class: `st-clip ${sel?.clip === c ? 'sel' : ''} ${c.fx ? 'has-fx' : ''}`, style: `left:${c.start * pxPerBeat}px;width:${Math.max(4, c.len * pxPerBeat)}px;--c:${kc(t.kind)}`, title: c.name || '' },
       h('canvas'), h('span', { class: 'clip-name' }, c.name || ''), h('i', { class: 'h-l' }), h('i', { class: 'h-r' }));
     requestAnimationFrame(() => drawClipWave(el.querySelector('canvas'), c));
     el.addEventListener('pointerdown', (e) => {
@@ -439,20 +441,20 @@ DJ.studioUI = (() => {
     const isVoice = ['vocal', 'voice'].includes(t.kind);
     return h('div', { id: 'st-clip-panel', class: 'panel clip-panel' },
       h('b', {}, `Bloco: ${c.name || t.name}`),
-      h('button', { class: 'btn small', title: 'Corta este bloco em dois na posição da agulha', onclick: () => { const r = S.splitClip(proj, t, c, Math.round(S.player.position())); if (!r) toast('Coloque a agulha (clique na régua) dentro do bloco.'); else { markDirty(); drawTimeline(); } } }, '✂ Dividir na agulha'),
+      h('button', { class: 'btn small', title: 'Corta este bloco em dois na posição da agulha', onclick: () => { const r = S.splitClip(proj, t, c, Math.round(S.player.position())); if (!r) toast('Coloque a agulha (clique na régua) dentro do bloco.'); else { markDirty(); drawTimeline(); } } }, 'Dividir na agulha'),
       h('button', { class: 'btn small', onclick: () => { t.clips.push({ ...c, id: DJ.sources.uid(), start: c.start + c.len }); markDirty(); drawTimeline(); } }, '⧉ Duplicar'),
-      h('button', { class: 'btn small', onclick: () => { t.clips.splice(t.clips.indexOf(c), 1); sel = null; markDirty(); drawTimeline(); refreshSel(); } }, '🗑 Apagar'),
+      h('button', { class: 'btn small', onclick: () => { t.clips.splice(t.clips.indexOf(c), 1); sel = null; markDirty(); drawTimeline(); refreshSel(); } }, 'Apagar Apagar'),
       h('label', {}, 'Volume ', gain),
       h('span', { class: 'lbl sep' }, 'Efeito no bloco:'),
       ...[['Nenhum', null], ['Abafado', { filter: -0.6 }], ['Fino', { filter: 0.55 }], ['Eco', { echo: 0.5 }], ['Reverb', { reverb: 0.6 }]].map(([lbl, fx]) => h('button', { class: 'btn small ghost', onclick: () => { c.fx = fx; markDirty(); drawTimeline(); } }, lbl)),
-      isVoice ? h('button', { class: 'btn small primary', onclick: () => processClip(t, c) }, '🎛 Tratar voz (autotune, limpar...)') : null);
+      isVoice ? h('button', { class: 'btn small primary', onclick: () => processClip(t, c) }, 'Tratar voz (autotune, limpar...)') : null);
   }
 
   async function processClip(t, c) {
     const ctl = DJ.app.voiceControls({ key: proj.key });
     ctl.st.clean = false;
     const go = h('button', { class: 'btn primary' }, 'Aplicar');
-    const d = DJ.app.modal('🎛 Tratar a voz deste bloco', h('div', {}, ctl.el, h('p', { class: 'muted small' }, 'Cria uma cópia tratada; o original continua guardado.'), go));
+    const d = DJ.app.modal('Tratar a voz deste bloco', h('div', {}, ctl.el, h('p', { class: 'muted small' }, 'Cria uma cópia tratada; o original continua guardado.'), go));
     go.onclick = async () => {
       d.close();
       const prog = DJ.app.progress('Tratando a voz...');
@@ -462,7 +464,7 @@ DJ.studioUI = (() => {
         const piece = DJ.dsp.slice(src, c.offset, c.offset + c.len * bs);
         const out = await DJ.app.processVoice(piece, { ...ctl.st, bpm: proj.bpm });
         const id = await DJ.sources.add(out, { name: `${c.name || 'Voz'} (tratada)`, kind: 'voice' });
-        c.src = id; c.offset = 0; c.name = `${c.name || 'Voz'} 🎛`;
+        c.src = id; c.offset = 0; c.name = `${c.name || 'Voz'} `;
         markDirty(); drawTimeline();
       } catch (e) { toast(e.message); }
       prog.close();
@@ -472,12 +474,12 @@ DJ.studioUI = (() => {
   // ----- adicionar coisas -----
   function fxTrack() { return proj.tracks.find((t) => t.kind === 'fx') || S.addTrack(proj, { name: 'Efeitos sonoros', kind: 'fx' }); }
   async function addFx() {
-    const items = DJ.fxsounds.ids().map((id) => ({ label: DJ.fxsounds.LIST[id].name, sub: 'clique em ▶ para ouvir antes', value: id }));
+    const items = DJ.fxsounds.ids().map((id) => ({ label: DJ.fxsounds.LIST[id].name, sub: 'clique em ▶︎ para ouvir antes', value: id }));
     const box = h('div', { class: 'pick-list' });
     let chosen = null;
-    const d = DJ.app.modal('💥 Efeito sonoro (entra na posição da agulha)', box);
+    const d = DJ.app.modal('Efeito sonoro (entra na posição da agulha)', box);
     for (const it of items) box.append(h('div', { class: 'pick-row' },
-      h('button', { class: 'btn small', onclick: () => DJ.fxsounds.play(it.value, DJ.engine.getCtx().destination) }, '▶'),
+      h('button', { class: 'btn small', onclick: () => DJ.fxsounds.play(it.value, DJ.engine.getCtx().destination) }, '▶︎'),
       h('button', { class: 'pick-item', onclick: () => { chosen = it.value; d.close(); } }, h('b', {}, it.label))));
     d.addEventListener('close', async () => {
       if (!chosen) return;
@@ -568,7 +570,7 @@ DJ.studioUI = (() => {
   }
   function stopPlay() { S.player.stop(); cancelAnimationFrame(raf); setPlayBtn(); updatePlayhead(); }
   function togglePlay() { S.player.playing ? stopPlay() : playFrom(S.player.startBeat || 0); }
-  function setPlayBtn() { const b = $('#st-play'); if (b) b.textContent = S.player.playing ? '■ Parar' : '▶ Tocar'; }
+  function setPlayBtn() { const b = $('#st-play'); if (b) b.textContent = S.player.playing ? '■ Parar' : '▶︎ Tocar'; }
   function updatePlayhead() {
     const ph = $('#st-playhead'); if (!ph || !proj) return;
     const pos = S.player.position();

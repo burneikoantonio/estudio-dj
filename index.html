@@ -7,24 +7,25 @@
   <meta name="theme-color" content="#0f1117">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css?v=1796149649">
+  <link rel="stylesheet" href="css/style.css?v=1796152435">
+  <link rel="stylesheet" href="css/look.css?v=1796152435">
 </head>
 <body>
   <header class="topbar">
     <div class="brand"><span class="logo">◐◑</span> <span id="app-name">Estúdio DJ</span> <small class="tag">nome provisório</small></div>
     <nav class="tabs">
-      <button class="tab active" data-view="mix">🎛️ Mixar</button>
-      <button class="tab" data-view="library">📚 Biblioteca</button>
-      <button class="tab" data-view="discover">🔎 Descobrir</button>
-      <button class="tab" data-view="remix">🎤 Remix</button>
-      <button class="tab" data-view="beat">🥁 Criar beat</button>
-      <button class="tab" data-view="myremixes">🏷️ Meus remixes</button>
+      <button class="tab active" data-view="mix">Mixar</button>
+      <button class="tab" data-view="library">Biblioteca</button>
+      <button class="tab" data-view="discover">Descobrir</button>
+      <button class="tab" data-view="remix">Remix</button>
+      <button class="tab" data-view="beat">Criar beat</button>
+      <button class="tab" data-view="myremixes">Meus remixes</button>
     </nav>
     <div class="top-actions">
-      <button id="rec-btn" class="btn rec" data-learn="recording">● Gravar</button>
+      <button id="rec-btn" class="btn rec" data-learn="recording">Gravar</button>
       <span id="rec-time" class="rec-time"></span>
-      <button id="install-btn" class="btn hidden">⬇ Instalar app</button>
-      <button id="keys-btn" class="btn ghost" title="Atalhos do teclado">⌨</button>
+      <button id="install-btn" class="btn hidden">Instalar app</button>
+      <button id="keys-btn" class="btn ghost" title="Atalhos do teclado">Atalhos</button>
     </div>
   </header>
 
@@ -59,7 +60,7 @@
           </div>
           <p id="tr-desc" class="desc"></p>
           <div class="row">
-            <button id="tr-go" class="btn primary big">⇄ Fazer transição</button>
+            <button id="tr-go" class="btn primary big">Fazer transição</button>
             <button id="tr-cancel" class="btn hidden">Cancelar</button>
           </div>
           <div class="progress"><div id="tr-progress"></div></div>
@@ -91,13 +92,13 @@
     <section id="view-library" class="view">
       <div id="spotify-panel" class="panel spotify-panel"></div>
       <div class="lib-actions">
-        <label class="btn primary">＋ Adicionar arquivos de música
+        <label class="btn primary">Adicionar arquivos de música
           <input type="file" id="file-input" accept="audio/*,.mp3,.wav,.flac,.m4a,.ogg" multiple hidden>
         </label>
-        <button id="folder-btn" class="btn">📁 Abrir pasta (o app lembra)</button>
-        <button id="reconnect-btn" class="btn warn hidden">🔓 Reconectar pasta</button>
-        <button id="demo-btn" class="btn">✨ Músicas de demonstração</button>
-        <button id="analyze-btn" class="btn">🔎 Analisar todas</button>
+        <button id="folder-btn" class="btn">Abrir pasta (o app lembra)</button>
+        <button id="reconnect-btn" class="btn warn hidden">Reconectar pasta</button>
+        <button id="demo-btn" class="btn">Músicas de demonstração</button>
+        <button id="analyze-btn" class="btn">Analisar todas</button>
         <span id="lib-status" class="muted"></span>
       </div>
       <div class="drop-hint" id="drop-zone">Arraste arquivos de música (MP3, WAV, FLAC, M4A) para cá. Eles ficam guardados no app.</div>
@@ -115,7 +116,7 @@
   </main>
 
   <aside id="learn-panel">
-    <div class="lp-head"><span>❓ O que é isso?</span><button id="lp-close" class="btn ghost">✕</button></div>
+    <div class="lp-head"><span>O que é isso?</span><button id="lp-close" class="btn ghost">✕</button></div>
     <div id="lp-body"><p class="muted">Clique em qualquer <span class="q">?</span> para ver o que é.</p></div>
   </aside>
   <div id="remix-player" class="remix-player hidden"></div>
@@ -138,31 +139,33 @@
 
   <div id="toast"></div>
 
-  <script src="js/util.js?v=1796149649"></script>
-  <script src="js/db.js?v=1796149649"></script>
-  <script src="js/analysis.js?v=1796149649"></script>
-  <script src="js/engine.js?v=1796149649"></script>
-  <script src="js/synth.js?v=1796149649"></script>
-  <script src="js/library.js?v=1796149649"></script>
-  <script src="js/automix.js?v=1796149649"></script>
-  <script src="js/learn-content.js?v=1796149649"></script>
-  <script src="js/learn.js?v=1796149649"></script>
-  <script src="js/stems.js?v=1796149649"></script>
-  <script src="js/dsp.js?v=1796149649"></script>
-  <script src="js/instruments.js?v=1796149649"></script>
-  <script src="js/styles.js?v=1796149649"></script>
-  <script src="js/sequencer.js?v=1796149649"></script>
-  <script src="js/fxsounds.js?v=1796149649"></script>
-  <script src="js/taste.js?v=1796149649"></script>
-  <script src="js/studio.js?v=1796149649"></script>
-  <script src="js/recorder.js?v=1796149649"></script>
-  <script src="js/spotify.js?v=1796149649"></script>
-  <script src="js/dialogs.js?v=1796149649"></script>
-  <script src="js/beatmaker.js?v=1796149649"></script>
-  <script src="js/studio-ui.js?v=1796149649"></script>
-  <script src="js/myremixes.js?v=1796149649"></script>
-  <script src="js/discover.js?v=1796149649"></script>
-  <script src="js/ui.js?v=1796149649"></script>
-  <script src="js/app.js?v=1796149649"></script>
+  <script src="js/util.js?v=1796152435"></script>
+  <script src="js/db.js?v=1796152435"></script>
+  <script src="js/analysis.js?v=1796152435"></script>
+  <script src="js/engine.js?v=1796152435"></script>
+  <script src="js/synth.js?v=1796152435"></script>
+  <script src="js/library.js?v=1796152435"></script>
+  <script src="js/covers.js?v=1796152435"></script>
+  <script src="js/automix.js?v=1796152435"></script>
+  <script src="js/learn-content.js?v=1796152435"></script>
+  <script src="js/learn.js?v=1796152435"></script>
+  <script src="js/stems.js?v=1796152435"></script>
+  <script src="js/dsp.js?v=1796152435"></script>
+  <script src="js/instruments.js?v=1796152435"></script>
+  <script src="js/styles.js?v=1796152435"></script>
+  <script src="js/sequencer.js?v=1796152435"></script>
+  <script src="js/fxsounds.js?v=1796152435"></script>
+  <script src="js/taste.js?v=1796152435"></script>
+  <script src="js/studio.js?v=1796152435"></script>
+  <script src="js/recorder.js?v=1796152435"></script>
+  <script src="js/spotify.js?v=1796152435"></script>
+  <script src="js/dialogs.js?v=1796152435"></script>
+  <script src="js/beatmaker.js?v=1796152435"></script>
+  <script src="js/studio-ui.js?v=1796152435"></script>
+  <script src="js/myremixes.js?v=1796152435"></script>
+  <script src="js/discover.js?v=1796152435"></script>
+  <script src="js/ui.js?v=1796152435"></script>
+  <script src="js/app.js?v=1796152435"></script>
+  <script src="js/look.js?v=1796152435"></script>
 </body>
 </html>

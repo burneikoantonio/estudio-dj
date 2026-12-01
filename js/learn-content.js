@@ -91,7 +91,7 @@ DJ.learnContent = {
     beatgrid: {
       title: 'Grade de batidas (beatgrid)',
       simple: 'As linhas que o app desenha em cada batida da música. É o "mapa do ritmo" que o SYNC, os loops e o Quantize usam.',
-      tech: 'Definida pelo BPM e pela posição da primeira batida (downbeat). Os botões ◀ ▶ movem a grade, e ×2 / ÷2 corrigem BPM detectado em dobro ou pela metade.',
+      tech: 'Definida pelo BPM e pela posição da primeira batida (downbeat). Os botões ◀︎ ▶︎ movem a grade, e ×2 / ÷2 corrigem BPM detectado em dobro ou pela metade.',
       sound: 'Ouça um clique em cada batida, mais agudo no "1".',
       tip: 'Músicas com bateria eletrônica têm grade perfeita. Músicas tocadas ao vivo podem variar e "sair" da grade.',
       demo: 'phrase',
@@ -212,7 +212,7 @@ DJ.learnContent = {
     key: {
       title: 'Tom (key) e Camelot',
       simple: 'Cada música tem um "tom": a nota em volta da qual ela gira. Duas músicas em tons que combinam soam bonitas juntas; em tons que não combinam, soam desafinadas.',
-      tech: 'O app detecta o tom (ex.: Lá menor) e mostra o código Camelot (ex.: 8A). Combinam: mesmo código; ±1 no número com a mesma letra (8A → 7A ou 9A); mesmo número trocando a letra (8A ↔ 8B). Como o tempo aqui muda o tom, o código exibido já considera o seu ajuste de velocidade.',
+      tech: 'O app detecta o tom (ex.: Lá menor) e mostra o código Camelot (ex.: 8A). Combinam: mesmo código; ±1 no número com a mesma letra (8A → 7A ou 9A); mesmo número trocando a letra (8A 8B). Como o tempo aqui muda o tom, o código exibido já considera o seu ajuste de velocidade.',
       sound: 'Dois acordes que combinam e depois dois que brigam.',
       tip: 'A marca verde ao lado do tom diz se as duas músicas combinam.',
       demo: 'key',
@@ -373,7 +373,7 @@ Object.assign(DJ.learnContent.terms, {
     title: 'Recomendações',
     simple: 'O app sugere músicas para remixar e estilos para cada voz, e vai aprendendo com o que você curte, salva, exporta e toca.',
     tech: 'Para estilos: 60% encaixe de BPM (quanto a voz precisa mudar), 30% seu gosto (curtidas e uso por estilo), mais um bônus para estilos que você ainda não testou. Para músicas: encaixe nos seus estilos favoritos, curtidas, BPMs que você mais usa e presença nas suas playlists do Spotify.',
-    sound: '', tip: 'Use 👍 e 👎 nas prévias e nos remixes: é isso que deixa as sugestões com a sua cara.', demo: null,
+    sound: '', tip: 'Use Curti e NÃ£o curti nas prévias e nos remixes: é isso que deixa as sugestões com a sua cara.', demo: null,
   },
   arrangement: {
     title: 'Arranjo (partes da música)',

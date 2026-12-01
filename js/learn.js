@@ -205,7 +205,7 @@ DJ.learn = (() => {
       src(c, a, out, t, 16);
       src(c, ok, gain(c, 0.9, out), t, 8);
       src(c, bad, gain(c, 0.9, out), t + 8, 8);
-      return [[0, 'COMBINAM: Lá menor (8A) + Dó maior (8B)'], [8, 'BRIGAM: Lá menor (8A) + Mi♭ menor (2A)'], [16, null]];
+      return [[0, 'COMBINAM: Lá menor (8A) + Dó maior (8B)'], [8, 'BRIGAM: Lá menor (8A) + Mimenor (2A)'], [16, null]];
     },
     async bassswap(c, out, t) {
       const a = await L('full'), b = await L('fullB');
@@ -261,7 +261,7 @@ DJ.learn = (() => {
   // ---------- Painel lateral ----------
   let current = null;
   function setStatus(txt) { const s = $('#lp-status'); if (s) { s.textContent = txt; s.classList.toggle('on', !!txt); } }
-  function updateDemoButton(playing) { const b = $('#lp-demo'); if (b) b.textContent = playing ? '■ Parar exemplo' : '▶ Ouvir antes e depois'; }
+  function updateDemoButton(playing) { const b = $('#lp-demo'); if (b) b.textContent = playing ? '■ Parar exemplo' : '▶︎ Ouvir antes e depois'; }
 
   // Estilos musicais viram termos automaticamente ("style_funk", "style_trap"...).
   function getTerm(id) {
@@ -297,7 +297,7 @@ DJ.learn = (() => {
       body.append(h('div', { class: 'lp-sec sound' },
         h('h4', {}, 'Como soa'),
         t.sound ? h('p', {}, t.sound) : null,
-        h('button', { id: 'lp-demo', class: 'btn primary', onclick: () => (demo ? stopDemo() : playDemo(t.demo)) }, '▶ Ouvir antes e depois'),
+        h('button', { id: 'lp-demo', class: 'btn primary', onclick: () => (demo ? stopDemo() : playDemo(t.demo)) }, '▶︎ Ouvir antes e depois'),
         h('div', { id: 'lp-status', class: 'lp-status' })));
     }
     if (t.tip) body.append(h('div', { class: 'lp-sec tip' }, h('h4', {}, 'Dica'), h('p', {}, t.tip)));
@@ -365,7 +365,7 @@ DJ.learn = (() => {
   function termCard(id) {
     const t = C.terms[id];
     return h('div', { class: 'term-card', onclick: () => { current = null; showTerm(id); } },
-      h('div', { class: 'tc-title' }, t.title, t.demo ? h('span', { class: 'tc-sound', title: 'Tem exemplo sonoro' }, '♪') : null),
+      h('div', { class: 'tc-title' }, t.title, t.demo ? h('span', { class: 'tc-sound', title: 'Tem exemplo sonoro' }, '') : null),
       h('div', { class: 'tc-simple' }, t.simple));
   }
 

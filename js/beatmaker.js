@@ -55,7 +55,7 @@ DJ.beatmaker = (() => {
     const swing = h('input', { type: 'range', min: 0, max: 0.5, step: 0.01, value: p.swing || 0 });
     swing.addEventListener('input', () => { p.swing = +swing.value; });
 
-    const playBtn = h('button', { class: `btn big ${player.playing ? 'on' : 'primary'}`, onclick: () => toggle() }, player.playing ? '■ Parar' : '▶ Tocar');
+    const playBtn = h('button', { class: `btn big ${player.playing ? 'on' : 'primary'}`, onclick: () => toggle() }, player.playing ? '■ Parar' : '▶︎ Tocar');
 
     root.append(
       h('div', { class: 'bm-top panel' },
@@ -64,12 +64,12 @@ DJ.beatmaker = (() => {
         h('label', {}, 'Tom ', h('span', { class: 'q', dataset: { learn: 'key' } }, '?'), keySel),
         h('label', {}, 'Swing ', h('span', { class: 'q', dataset: { learn: 'swing' } }, '?'), swing),
         playBtn,
-        h('button', { class: 'btn', title: 'Cria uma batida nova no estilo escolhido', onclick: () => { setPattern(SEQ.generateIdea(p.styleId, { seed: Date.now() })); DJ.taste.record('create', { styleId: p.styleId }); } }, '✨ Ideia nova'),
-        h('button', { class: 'btn', onclick: likeSong }, '🎵 Parecida com uma música'),
-        h('button', { class: 'btn', onclick: saveBeat }, '💾 Salvar'),
-        h('button', { class: 'btn', onclick: openSaved }, '📂 Meus beats'),
+        h('button', { class: 'btn', title: 'Cria uma batida nova no estilo escolhido', onclick: () => { setPattern(SEQ.generateIdea(p.styleId, { seed: Date.now() })); DJ.taste.record('create', { styleId: p.styleId }); } }, 'Ideia nova'),
+        h('button', { class: 'btn', onclick: likeSong }, 'Parecida com uma música'),
+        h('button', { class: 'btn', onclick: saveBeat }, 'Salvar'),
+        h('button', { class: 'btn', onclick: openSaved }, 'Meus beats'),
         h('button', { class: 'btn', onclick: toStudio }, '→ Levar para o estúdio'),
-        h('button', { class: 'btn', onclick: exportBeat }, '⬇ Exportar'),
+        h('button', { class: 'btn', onclick: exportBeat }, 'Exportar'),
       ),
       h('div', { class: 'bm-info' }, h('b', {}, s.name || ''), ' — ', s.simple || '', h('div', { class: 'muted small' }, s.tech || '')),
     );
@@ -140,7 +140,7 @@ DJ.beatmaker = (() => {
     return h('div', { class: `bm-row ${row.mute ? 'muted-row' : ''}` },
       h('div', { class: 'bm-name' }, instSel, vol,
         h('button', { class: `btn small ${row.mute ? 'on' : ''}`, title: 'Silenciar', onclick: () => { row.mute = !row.mute; render(); } }, 'M'),
-        h('button', { class: 'btn small ghost', title: 'Tocar', onclick: () => tapInst(row.inst, row.vol) }, '▶'),
+        h('button', { class: 'btn small ghost', title: 'Tocar', onclick: () => tapInst(row.inst, row.vol) }, '▶︎'),
         h('button', { class: 'btn small ghost', title: 'Remover linha', onclick: () => { p.drums.splice(ri, 1); rebuildPads(); render(); } }, '✕')),
       steps);
   }
@@ -212,7 +212,7 @@ DJ.beatmaker = (() => {
     }
     return h('div', { class: 'panel bm-melody' },
       h('div', { class: 'row' }, h('h3', {}, 'Melodia ', h('span', { class: 'q', dataset: { learn: 'melody' } }, '?')), instSel,
-        h('button', { class: 'btn small', onclick: () => { const idea = SEQ.generateIdea(p.styleId, { key: p.key, bpm: p.bpm }); idea.chords = p.chords; m.notes = idea.melody.notes; render(); } }, '✨ Gerar melodia'),
+        h('button', { class: 'btn small', onclick: () => { const idea = SEQ.generateIdea(p.styleId, { key: p.key, bpm: p.bpm }); idea.chords = p.chords; m.notes = idea.melody.notes; render(); } }, 'Gerar melodia'),
         h('button', { class: 'btn small ghost', onclick: () => { m.notes = Array(64).fill(null); render(); } }, 'Limpar'),
         h('span', { class: 'muted small' }, 'Clique para pôr/tirar notas. Shift+clique numa nota = deixa mais longa. Só notas da escala, então não tem como desafinar.')),
       roll);
@@ -264,8 +264,8 @@ DJ.beatmaker = (() => {
     return h('div', { class: 'panel bm-pads' },
       h('div', { class: 'row' }, h('h3', {}, 'Pads ao vivo ', h('span', { class: 'q', dataset: { learn: 'pads' } }, '?')),
         h('button', { class: `btn ${recPads ? 'rec on' : ''}`, onclick: () => { recPads = !recPads; if (recPads && !player.playing) toggle(); render(); } }, recPads ? '● Gravando pads' : '● Gravar pads na grade'),
-        h('button', { class: 'btn', onclick: makeChops }, '✂ Vocal chops de uma música'),
-        h('button', { class: 'btn', onclick: recordVoice }, '🎙 Gravar voz'),
+        h('button', { class: 'btn', onclick: makeChops }, 'Vocal chops de uma música'),
+        h('button', { class: 'btn', onclick: recordVoice }, 'Gravar voz'),
         h('span', { class: 'muted small' }, 'Toque com o mouse ou com as teclas mostradas.')),
       grid);
   }
@@ -275,7 +275,7 @@ DJ.beatmaker = (() => {
     if (player.playing) { player.stop(); curStep = -1; highlight(-1); }
     else { player.onStep = (s) => { curStep = s; highlight(s); }; player.start(p); }
     const b = document.querySelector('#view-beat .bm-top .btn.big');
-    if (b) { b.textContent = player.playing ? '■ Parar' : '▶ Tocar'; b.classList.toggle('primary', !player.playing); b.classList.toggle('on', player.playing); }
+    if (b) { b.textContent = player.playing ? '■ Parar' : '▶︎ Tocar'; b.classList.toggle('primary', !player.playing); b.classList.toggle('on', player.playing); }
   }
   function highlight(s) {
     document.querySelectorAll('#view-beat .bm-cell.now, #view-beat .roll-cell.now').forEach((e) => e.classList.remove('now'));

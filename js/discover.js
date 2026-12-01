@@ -140,25 +140,25 @@ DJ.discover = (() => {
 
   // ---------- tela ----------
   function play(ref, btn) {
-    if (!audio.paused && audio.dataset.id === ref.id) { audio.pause(); btn.textContent = '▶'; return; }
+    if (!audio.paused && audio.dataset.id === ref.id) { audio.pause(); btn.textContent = '▶︎'; return; }
     audio.src = ref.preview; audio.dataset.id = ref.id; audio.play();
-    document.querySelectorAll('.dc-play').forEach((b) => (b.textContent = '▶'));
+    document.querySelectorAll('.dc-play').forEach((b) => (b.textContent = '▶︎'));
     btn.textContent = '■';
   }
-  audio.addEventListener('ended', () => document.querySelectorAll('.dc-play').forEach((b) => (b.textContent = '▶')));
+  audio.addEventListener('ended', () => document.querySelectorAll('.dc-play').forEach((b) => (b.textContent = '▶︎')));
 
   function refRow(r, extra) {
     const ki = keyInfo(r.key);
-    const playBtn = r.preview ? h('button', { class: 'btn small dc-play', title: 'Ouvir a prévia de 30 s', onclick: (e) => play(r, e.currentTarget) }, '▶') : h('span', { class: 'muted small' }, '');
+    const playBtn = r.preview ? h('button', { class: 'btn small dc-play', title: 'Ouvir a prévia de 30 s', onclick: (e) => play(r, e.currentTarget) }, '▶︎') : h('span', { class: 'muted small' }, '');
     const local = r.localId && DJ.library.byId(r.localId);
     return h('div', { class: 'dc-row' },
-      r.art ? h('img', { src: r.art, alt: '', loading: 'lazy' }) : h('div', { class: 'dc-noart' }, '♪'),
+      r.art ? h('img', { src: r.art, alt: '', loading: 'lazy' }) : h('div', { class: 'dc-noart' }, ''),
       playBtn,
-      h('div', { class: 'dc-name' }, h('b', {}, r.name), h('span', { class: 'muted small' }, `${r.artist || ''}${r.genre ? ' · ' + r.genre : ''}${r.playlists?.length ? ' · 🟢 ' + r.playlists.join(', ') : ''}`), extra ? h('span', { class: 'small dc-why' }, extra) : null),
+      h('div', { class: 'dc-name' }, h('b', {}, r.name), h('span', { class: 'muted small' }, `${r.artist || ''}${r.genre ? ' · ' + r.genre : ''}${r.playlists?.length ? ' · ' + r.playlists.join(', ') : ''}`), extra ? h('span', { class: 'small dc-why' }, extra) : null),
       h('div', { class: 'dc-meta' }, r.bpm ? h('b', {}, `${Math.round(r.bpm)} BPM`) : null, ki ? h('span', { class: 'key-chip', style: `--hue:${ki.num * 30}`, title: ki.namePt }, ki.camelot) : null),
       local ? h('span', { class: 'dc-local', title: 'Você tem o arquivo: dá para tocar e remixar' }, '✓ no PC') : h('span', { class: 'muted small', title: 'Para tocar inteira ou remixar, adicione o arquivo na Biblioteca' }, 'só prévia'),
       h('button', { class: 'btn small', onclick: () => choose(r), title: 'Recomendar músicas a partir desta' }, '↻ Partir desta'),
-      local ? h('button', { class: 'btn small ghost', title: 'Carregar no deck A do modo DJ', onclick: () => { DJ.app.showView('mix'); DJ.ui.loadToDeck('A', local); } }, '🎛 DJ') : null);
+      local ? h('button', { class: 'btn small ghost', title: 'Carregar no deck A do modo DJ', onclick: () => { DJ.app.showView('mix'); DJ.ui.loadToDeck('A', local); } }, 'DJ') : null);
   }
 
   async function choose(r) {
@@ -193,8 +193,8 @@ DJ.discover = (() => {
           ...(rec.transitions.length ? rec.transitions.map((x) => refRow(x.r, x.why)) : [h('div', { class: 'muted' }, 'Nenhuma ainda.')])),
         h('div', {}, h('h3', {}, '≈ Parecidas ', h('span', { class: 'q', dataset: { learn: 'similar' } }, '?')), h('p', { class: 'muted small' }, 'Mesmo gênero, velocidade e energia parecidas.'),
           ...(rec.similar.length ? rec.similar.map((x) => refRow(x.r, x.why)) : [h('div', { class: 'muted' }, 'Nenhuma ainda.')]))),
-      h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: () => showSet() }, '🎚 Montar uma sequência (set) a partir desta'), h('span', { class: 'q', dataset: { learn: 'setplan' } }, '?'),
-        seed.localId ? h('button', { class: 'btn', onclick: () => DJ.app.openRemixFor(DJ.library.byId(seed.localId)) }, '🎤 Remixar esta') : null));
+      h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: () => showSet() }, 'Montar uma sequência (set) a partir desta'), h('span', { class: 'q', dataset: { learn: 'setplan' } }, '?'),
+        seed.localId ? h('button', { class: 'btn', onclick: () => DJ.app.openRemixFor(DJ.library.byId(seed.localId)) }, 'Remixar esta') : null));
   }
 
   function showSet() {
@@ -209,14 +209,14 @@ DJ.discover = (() => {
       const uris = [];
       for (const r of set) { if (r.spotifyUri) uris.push(r.spotifyUri); else { try { const u = await DJ.spotify.searchUri({ title: r.name, artist: r.artist }); if (u) uris.push(u); } catch (e) { /* segue */ } } }
       try { const pl = await DJ.spotify.createPlaylist(`Set: ${seed.name} (Estúdio DJ)`, uris); toast(`Playlist "${pl.name}" criada no Spotify!`); } catch (e) { toast('Spotify: ' + e.message); }
-    } }, '🟢 Criar essa sequência como playlist no Spotify'));
-    const d = DJ.app.modal('🎚 Sequência sugerida', box, { wide: true });
+    } }, 'Criar essa sequência como playlist no Spotify'));
+    const d = DJ.app.modal('Sequência sugerida', box, { wide: true });
   }
 
   function playlistsPanel() {
-    const box = h('div', { class: 'panel dc-pl' }, h('h3', {}, '🟢 Analisar minhas playlists do Spotify ', h('span', { class: 'q', dataset: { learn: 'playlistscan' } }, '?')));
+    const box = h('div', { class: 'panel dc-pl' }, h('h3', {}, 'Analisar minhas playlists do Spotify ', h('span', { class: 'q', dataset: { learn: 'playlistscan' } }, '?')));
     if (!DJ.spotify.connected) {
-      box.append(h('p', { class: 'muted' }, 'Conecte o Spotify na aba 📚 Biblioteca. Depois volte aqui para analisar suas playlists.'),
+      box.append(h('p', { class: 'muted' }, 'Conecte o Spotify na aba Biblioteca. Depois volte aqui para analisar suas playlists.'),
         h('button', { class: 'btn', onclick: () => DJ.app.showView('library') }, 'Ir para a Biblioteca'));
       return box;
     }
@@ -268,7 +268,7 @@ DJ.discover = (() => {
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && input.value.trim()) search(input.value.trim()); });
     root.append(
       h('div', { class: 'panel dc-top' },
-        h('h2', {}, '🔎 Descobrir'),
+        h('h2', {}, 'Descobrir'),
         h('p', { class: 'muted' }, 'Digite o nome de uma música. O app ouve a prévia de 30 s, mede o BPM e o tom e recomenda músicas parecidas e que combinam para transição, usando as suas playlists analisadas e a sua Biblioteca.'),
         h('div', { class: 'row' }, input, h('button', { class: 'btn primary', onclick: () => input.value.trim() && search(input.value.trim()) }, 'Buscar'),
           h('span', { class: 'muted small' }, `${refs.filter((r) => r.bpm).length} músicas já analisadas`)),

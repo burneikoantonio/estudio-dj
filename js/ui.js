@@ -52,7 +52,7 @@ DJ.ui = (() => {
 
     const ui = {};
     ui.title = h('div', { class: 'deck-title' }, 'Arraste uma música para cá');
-    ui.artist = h('div', { class: 'deck-artist' }, 'ou use ▶A / ▶B na lista de músicas');
+    ui.artist = h('div', { class: 'deck-artist' }, 'ou use ▶︎A / ▶︎B na lista de músicas');
     ui.bpm = h('div', { class: 'bpm-big', dataset: { learn: 'bpm' } }, '---');
     ui.bpmOrig = h('div', { class: 'bpm-orig' });
     ui.key = h('div', { class: 'key-badge', dataset: { learn: 'key' } }, '--');
@@ -62,7 +62,7 @@ DJ.ui = (() => {
     ui.bar = h('div', { class: 'bar-count' });
     ui.overview = h('canvas', { class: 'overview', dataset: { learn: 'waveform' } });
 
-    ui.play = btn('▶', 'play', 'play', () => playToggle(name));
+    ui.play = btn('▶︎', 'play', 'play', () => playToggle(name));
     ui.cue = btn('CUE', 'cue', 'cue', () => d.cue());
     ui.sync = btn('SYNC', 'sync', 'sync', () => doSync(name));
 
@@ -113,11 +113,11 @@ DJ.ui = (() => {
           h('div', { class: 'pad-row' }, h('span', { class: 'lbl' }, 'LOOP ', q('loop')), ...ui.loops,
             btn('½', 'small', 'loop', () => d.resizeLoop(0.5), 'Metade do loop'), btn('×2', 'small', 'loop', () => d.resizeLoop(2), 'Dobro do loop')),
           h('div', { class: 'pad-row' }, h('span', { class: 'lbl' }, 'PULAR ', q('beatjump')),
-            btn('◀◀', 'small', 'beatjump', () => d.beatJump(-parseInt(jumpSel.value, 10))), jumpSel,
-            btn('▶▶', 'small', 'beatjump', () => d.beatJump(parseInt(jumpSel.value, 10))),
+            btn('◀︎◀︎', 'small', 'beatjump', () => d.beatJump(-parseInt(jumpSel.value, 10))), jumpSel,
+            btn('▶︎▶︎', 'small', 'beatjump', () => d.beatJump(parseInt(jumpSel.value, 10))),
             h('span', { class: 'lbl sep' }, 'GRADE ', q('beatgrid')),
-            btn('◀', 'small', 'beatgrid', () => shiftGrid(name, -0.01), 'Mover a grade 10 ms para trás'),
-            btn('▶', 'small', 'beatgrid', () => shiftGrid(name, 0.01), 'Mover a grade 10 ms para frente'),
+            btn('◀︎', 'small', 'beatgrid', () => shiftGrid(name, -0.01), 'Mover a grade 10 ms para trás'),
+            btn('▶︎', 'small', 'beatgrid', () => shiftGrid(name, 0.01), 'Mover a grade 10 ms para frente'),
             btn('÷2', 'small', 'beatgrid', () => scaleBpm(name, 0.5), 'BPM pela metade'),
             btn('×2', 'small', 'beatgrid', () => scaleBpm(name, 2), 'BPM em dobro'),
             btn('TAP', 'small', 'bpm', () => tap(name), 'Bata no ritmo para medir o BPM')),
@@ -274,7 +274,7 @@ DJ.ui = (() => {
       } else { ui.key.textContent = '--'; }
     }
     ui.play.classList.toggle('on', d.playing);
-    ui.play.textContent = d.playing ? '❚❚' : '▶';
+    ui.play.textContent = d.playing ? '❚❚' : '▶︎';
     ui.sync.classList.toggle('on', !!d.syncOn);
     ui.hot.forEach((b, i) => b.classList.toggle('set', d.hotCues[i] != null));
     ui.loops.forEach((b, i) => b.classList.toggle('on', !!d.loop && d.loop.beats === [0.25, 0.5, 1, 2, 4, 8, 16][i]));
@@ -353,16 +353,22 @@ DJ.ui = (() => {
 
   // ---------- Formas de onda ----------
   const ovCache = {};
+  const ovVer = {};
   function fitCanvas(cv) {
     const dpr = window.devicePixelRatio || 1;
     const w = Math.max(10, Math.round(cv.clientWidth * dpr)), hh = Math.max(10, Math.round(cv.clientHeight * dpr));
     if (cv.width !== w || cv.height !== hh) { cv.width = w; cv.height = hh; return true; }
     return false;
   }
-  const colA = [255, 110, 60], colB = [70, 170, 255];
+  // cores vindas do tema (capas dos álbuns): a onda usa a cor da "outra" música
+  const thc = (k, a = 1) => (DJ.theme ? DJ.theme.rgba(k, a) : `rgba(128,128,128,${a})`);
   function waveColor(low, alpha = 1) {
+    const th = DJ.theme?.get();
+    if (!th) return `rgba(128,128,128,${alpha})`;
     const f = clamp((low - 0.15) / 0.7, 0, 1);
-    return `rgba(${Math.round(colB[0] + (colA[0] - colB[0]) * f)},${Math.round(colB[1] + (colA[1] - colB[1]) * f)},${Math.round(colB[2] + (colA[2] - colB[2]) * f)},${alpha})`;
+    const t = 0.55 + 0.45 * f; // graves = cor cheia; agudos = mais perto da cor do texto
+    const c = th.botao.map((v, i) => Math.round(th.texto[i] + (v - th.texto[i]) * t));
+    return `rgba(${c[0]},${c[1]},${c[2]},${alpha})`;
   }
 
   function drawOverviewStatic(name) {
@@ -393,16 +399,17 @@ DJ.ui = (() => {
         g.fillStyle = color; g.fillRect(x - 1, 0, 2, H);
         g.font = `${10 * (window.devicePixelRatio || 1)}px system-ui`; g.fillText(label, x + 3, H - 3);
       };
-      mark(DJ.automix.mixIn(d), '#3ddc97', 'entrada');
-      mark(DJ.automix.mixOut(d), '#ff5d8f', 'saída');
+      mark(DJ.automix.mixIn(d), thc("texto"), "entrada");
+      mark(DJ.automix.mixOut(d), thc("texto"), "saída");
     }
     ovCache[name] = off;
+    ovVer[name] = DJ.theme?.version;
   }
 
   function drawOverview(name) {
     const d = E.deck(name), ui = deckUI[name];
     const cv = ui.overview;
-    if (fitCanvas(cv)) drawOverviewStatic(name);
+    if (fitCanvas(cv) || ovVer[name] !== DJ.theme?.version) drawOverviewStatic(name);
     const g = cv.getContext('2d');
     const W = cv.width, H = cv.height;
     g.clearRect(0, 0, W, H);
@@ -410,12 +417,13 @@ DJ.ui = (() => {
     if (!d.track) return;
     const dur = d.duration, pos = d.position();
     const x = pos / dur * W;
-    g.fillStyle = 'rgba(10,12,18,0.55)'; g.fillRect(0, 0, x, H);
+    g.fillStyle = thc("fundo", 0.55); g.fillRect(0, 0, x, H);
     d.hotCues.forEach((t, i) => { if (t != null) { const hx = t / dur * W; g.fillStyle = HOT_COLORS[i]; g.fillRect(hx - 1, 0, 3, H * 0.35); } });
-    if (d.loop) { g.fillStyle = 'rgba(61,220,151,0.3)'; g.fillRect(d.loop.start / dur * W, 0, Math.max(2, (d.loop.end - d.loop.start) / dur * W), H); }
-    g.fillStyle = '#fff'; g.fillRect(x - 1, 0, 2, H);
+    if (d.loop) { g.fillStyle = thc("botao", 0.3); g.fillRect(d.loop.start / dur * W, 0, Math.max(2, (d.loop.end - d.loop.start) / dur * W), H); }
+    g.fillStyle = thc("texto"); g.fillRect(x - 1, 0, 2, H);
   }
-  const HOT_COLORS = ['#ff4d6d', '#ffb703', '#3ddc97', '#4cc9f0'];
+  const HOT_KEYS = ["a", "b", "botao", "texto"];
+  const HOT_COLORS = { get 0() { return thc("a"); }, get 1() { return thc("b"); }, get 2() { return thc("botao"); }, get 3() { return thc("texto"); } };
 
   function drawZoom(name) {
     const d = E.deck(name);
@@ -426,7 +434,7 @@ DJ.ui = (() => {
     g.clearRect(0, 0, W, H);
     const a = d.track?.analysis;
     if (!a?.peaks) {
-      g.fillStyle = 'rgba(255,255,255,0.25)'; g.font = `${12 * (window.devicePixelRatio || 1)}px system-ui`;
+      g.fillStyle = thc("texto", 0.45); g.font = `${12 * (window.devicePixelRatio || 1)}px system-ui`;
       g.fillText(`Deck ${name}: vazio`, 12, H / 2 + 4);
       return;
     }
@@ -445,7 +453,7 @@ DJ.ui = (() => {
         const x = (t - t0) / sPerPx;
         const down = ((k % 4) + 4) % 4 === 0;
         const phraseStart = ((k % 16) + 16) % 16 === 0;
-        g.fillStyle = phraseStart ? 'rgba(255,255,255,0.45)' : down ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.08)';
+        g.fillStyle = phraseStart ? thc("texto", 0.45) : down ? thc("texto", 0.22) : thc("texto", 0.08);
         g.fillRect(Math.round(x), 0, phraseStart ? 2 : 1, H);
       }
     }
@@ -461,7 +469,7 @@ DJ.ui = (() => {
       g.fillRect(x, (H - hh) / 2, 1, hh);
     }
     if (d.loop) {
-      g.fillStyle = 'rgba(61,220,151,0.22)';
+      g.fillStyle = thc("botao", 0.22);
       g.fillRect((d.loop.start - t0) / sPerPx, 0, (d.loop.end - d.loop.start) / sPerPx, H);
     }
     d.hotCues.forEach((t, i) => {
@@ -511,8 +519,8 @@ DJ.ui = (() => {
     const status = tr.analyzing ? 'analisando…' : tr.error ? 'erro' : a ? '' : 'não analisada';
     const row = h('div', { class: 'tr-row', draggable: 'true' },
       h('div', { class: 'tr-load' },
-        h('button', { class: 'btn small deckA', title: 'Tocar no deck A', onclick: () => loadToDeck('A', tr) }, '▶A'),
-        h('button', { class: 'btn small deckB', title: 'Tocar no deck B', onclick: () => loadToDeck('B', tr) }, '▶B')),
+        h('button', { class: 'btn small deckA', title: 'Tocar no deck A', onclick: () => loadToDeck('A', tr) }, '▶︎A'),
+        h('button', { class: 'btn small deckB', title: 'Tocar no deck B', onclick: () => loadToDeck('B', tr) }, '▶︎B')),
       h('div', { class: 'tr-name' }, h('div', { class: 'tr-title' }, tr.title), h('div', { class: 'tr-artist' }, tr.artist || (tr.source === 'demo' ? 'Demonstração' : ''))),
       h('div', { class: 'tr-bpm' }, a ? a.bpm.toFixed(1) : '—'),
       h('div', { class: 'tr-key' }, ki ? h('span', { class: 'key-chip', style: `--hue:${ki.num * 30}`, title: ki.namePt }, ki.camelot) : '—'),
@@ -521,7 +529,7 @@ DJ.ui = (() => {
         m ? h('div', { class: 'match-bar' }, h('i', { style: `width:${m.score}%` })) : '') : null,
       h('div', { class: 'tr-act' },
         h('button', { class: 'btn small ghost', title: 'Adicionar à fila do Auto DJ', onclick: () => { DJ.automix.enqueue(tr.id); toast(`Na fila: ${tr.title}`); } }, '+Fila'),
-        compact ? null : h('button', { class: 'btn small ghost', title: 'Remover da biblioteca', onclick: () => { if (confirm(`Remover "${tr.title}" da biblioteca do app? (o arquivo original não é apagado)`)) DJ.library.remove(tr); } }, '🗑')),
+        compact ? null : h('button', { class: 'btn small ghost', title: 'Remover da biblioteca', onclick: () => { if (confirm(`Remover "${tr.title}" da biblioteca do app? (o arquivo original não é apagado)`)) DJ.library.remove(tr); } }, 'Apagar')),
       status ? h('div', { class: 'tr-status' }, status) : null,
     );
     row.addEventListener('dragstart', (e) => e.dataTransfer.setData('text/track-id', tr.id));
@@ -555,7 +563,7 @@ DJ.ui = (() => {
     mini.innerHTML = '';
     let list = lib.filter(filt(qMini));
     if (ref) list = list.map((t) => ({ t, s: DJ.library.match(t, ref)?.score ?? -1 })).sort((a, b) => b.s - a.s).map((x) => x.t);
-    if (!list.length) mini.append(h('div', { class: 'empty' }, 'Vá em 📚 Biblioteca para adicionar músicas (ou clique em ✨ Músicas de demonstração).'));
+    if (!list.length) mini.append(h('div', { class: 'empty' }, 'Vá em Biblioteca para adicionar músicas (ou clique em Músicas de demonstração).'));
     list.forEach((t) => mini.append(trackRow(t, { compact: true, ref })));
   }
 

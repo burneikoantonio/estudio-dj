@@ -49,7 +49,7 @@
     if (type === 'load' || type === 'state') scheduleLists();
     if (type === 'rec') {
       $('#rec-btn').classList.toggle('on', data.on);
-      $('#rec-btn').textContent = data.on ? '■ Parar gravação' : '● Gravar';
+      $('#rec-btn').textContent = data.on ? 'Parar gravação' : 'Gravar';
       if (!data.on) $('#rec-time').textContent = '';
     }
   });
@@ -130,7 +130,7 @@
     }
     if (type === 'end' || type === 'cancel') {
       $('#tr-progress').style.width = '0%';
-      $('#tr-status').textContent = type === 'end' ? 'Transição concluída ✓' : '';
+      $('#tr-status').textContent = type === 'end' ? 'Transição concluída' : '';
     }
     if (type === 'queue' || type === 'loaded') UI.renderQueue();
     if (type === 'loaded') { UI.refreshDeck('A'); UI.refreshDeck('B'); UI.drawOverviewStatic('A'); UI.drawOverviewStatic('B'); scheduleLists(); }
@@ -155,7 +155,7 @@
   $('#keys-btn').addEventListener('click', () => $('#keys-dialog').showModal());
   const held = new Set();
   window.addEventListener('keydown', (e) => {
-    if (e.target.closest('input, select, textarea, dialog') || e.metaKey || e.ctrlKey) return;
+    if (e.target.closest?.('input, select, textarea, dialog') || e.metaKey || e.ctrlKey) return;
     if (view === 'beat') { if (!e.repeat) DJ.beatmaker.onKey(e); return; }
     if (view === 'remix') { DJ.studioUI.onKey(e); return; }
     if (view !== 'mix') return;
@@ -209,7 +209,7 @@
     await Promise.all([DJ.taste.load(), DJ.exporter.init(), DJ.spotify.init().catch(() => {})]);
     if (DJ.spotify.justConnected) showView('library');
     UI.renderLists();
-    if (!DJ.library.tracks.length) toast('Bem-vindo! Comece em 📚 Biblioteca → ✨ Músicas de demonstração, ou adicione suas músicas.', 7000);
+    if (!DJ.library.tracks.length) toast('Bem-vindo! Comece em Biblioteca → Músicas de demonstração, ou adicione suas músicas.', 7000);
     else if (DJ.library.tracks.some((t) => !t.analysis)) analyzeAll();
   }).catch((e) => toast('Erro ao abrir a biblioteca: ' + e.message, 8000));
 
