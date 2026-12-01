@@ -120,7 +120,7 @@ DJ.library = (() => {
     let rec = tracks.find((t) => t.id === id);
     if (!rec) {
       rec = { id, name: `${ref.artist} - ${ref.name}`, title: ref.name, artist: ref.artist, source: 'preview', preview: ref.preview,
-        art: ref.art ? ref.art.replace('100x100bb', '600x600bb') : null, genre: ref.genre, addedAt: Date.now(), plays: 0 };
+        art: ref.art ? ref.art.replace('100x100bb', '600x600bb') : null, genre: ref.genre, durationMs: ref.durationMs || null, addedAt: Date.now(), plays: 0 };
       tracks.push(rec);
     }
     if (ref.playlists) rec.playlists = [...new Set([...(rec.playlists || []), ...ref.playlists])];

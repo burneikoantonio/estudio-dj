@@ -134,8 +134,8 @@ DJ.studioUI = (() => {
     return v;
   }
 
-  async function buildStyleRemix(tr, stems, styleId, seed) {
-    const prog = DJ.app.progress('Montando o remix...');
+  async function buildStyleRemix(tr, stems, styleId, seed, opts = {}) {
+    const prog = opts.quiet ? { update() {}, close() {} } : DJ.app.progress('Montando o remix...');
     try {
       const a = tr.analysis;
       const fit = ST.fitTempo(styleId, a.bpm);
@@ -172,9 +172,11 @@ DJ.studioUI = (() => {
       await S.save(p);
       DJ.taste.record('create', { styleId, trackId: tr.id, bpm: fit.bpm });
       prog.close();
+      if (opts.quiet) return p;
       open(p);
       toast('Remix montado! Ouça, mexa nas partes e exporte quando gostar.', 6000);
-    } catch (e) { prog.close(); toast('Erro ao montar: ' + e.message, 8000); console.error(e); }
+      return p;
+    } catch (e) { prog.close(); if (opts.quiet) throw e; toast('Erro ao montar: ' + e.message, 8000); console.error(e); }
   }
 
   // Voz de uma música + instrumental de outra (mashup).
@@ -304,11 +306,11 @@ DJ.studioUI = (() => {
       h('button', { class: 'btn small', onclick: addFx }, 'Efeito sonoro'),
       h('button', { class: 'btn small', onclick: addPart }, 'Parte de uma música'),
       h('button', { class: 'btn small', onclick: addBeat }, 'Batida de um estilo'),
-      p.tracks.some((t) => t.kind === 'song') ? h('button', { class: 'btn small', onclick: splitStems }, 'Separar instrumentos') : null,
+      p.tracks.some((t) => t.kind === 'song' && t.songId) ? h('button', { class: 'btn small', onclick: splitStems }, 'Separar instrumentos') : null,
       h('span', { class: 'lbl sep' }, 'Zoom'),
       (() => { const z = h('input', { type: 'range', min: 4, max: 40, value: pxPerBeat }); z.addEventListener('input', () => { pxPerBeat = +z.value; drawTimeline(); }); return z; })());
 
-    r.append(head, sectionsPanel(), addBar, h('div', { id: 'st-timeline', class: 'st-timeline' }), clipPanel());
+    r.append(head, p.cover ? coverPanel() : null, sectionsPanel(), addBar, h('div', { id: 'st-timeline', class: 'st-timeline' }), clipPanel());
     drawTimeline();
     void total;
   }
@@ -622,6 +624,173 @@ DJ.studioUI = (() => {
     };
   }
 
+  // =================== "Fazer minha versão": você canta a música por cima de uma batida nova ===================
+  // Monta a batida no BPM e no TOM da música original (para cantar no mesmo tom), dividida em partes,
+  // com uma faixa vazia para a sua voz, a prévia original como guia e um tutorial passo a passo.
+  async function coverFromSearch(q) {
+    const prog = DJ.app.progress(`Procurando "${q}"...`);
+    try {
+      const res = await DJ.discover.itunes(q, 6);
+      const r = res.find((x) => !/acústico|acustico/i.test(x.name)) || res[0];
+      if (!r) throw new Error('Não achei essa música.');
+      prog.update({ text: `Ouvindo a prévia de "${r.name}" para medir BPM e tom...`, p: 0.4 });
+      const ref = await DJ.discover.analyze(r);
+      const tr = await DJ.library.addPreview(ref);
+      await DJ.library.analyzeTrack(tr);
+      DJ.covers.ensure(tr);
+      prog.close();
+      coverStart(tr);
+    } catch (e) { prog.close(); toast(e.message, 7000); }
+  }
+
+  async function coverStart(tr) {
+    if (!tr.analysis) { const prog = DJ.app.progress('Analisando a música...'); try { await DJ.library.analyzeTrack(tr); } catch (e) { prog.close(); return toast(e.message); } prog.close(); }
+    const a = tr.analysis;
+    const ki = keyInfo(a.key);
+    const recs = DJ.taste.recommendStyles({ bpm: a.bpm, key: a.key }, 3);
+    let previewing = null;
+    const stopPrev = () => { if (previewing) { try { previewing.stop(); } catch (e) {} previewing = null; } };
+    const card = (rec) => {
+      const s = ST.S[rec.id];
+      const pv = h('button', { class: 'btn small' }, 'Ouvir a batida');
+      pv.onclick = async () => {
+        stopPrev(); pv.textContent = '...';
+        const pat = DJ.seq.generateIdea(rec.id, { key: a.key || s.key, bpm: rec.fit.bpm, seed: 11 });
+        const buf = await DJ.seq.render(pat, 4, { tail: 0.3 });
+        const c = DJ.engine.getCtx(); previewing = c.createBufferSource(); previewing.buffer = buf; previewing.connect(c.destination); previewing.start();
+        pv.textContent = 'Ouvir a batida';
+      };
+      return h('div', { class: 'style-card' }, h('div', { class: 'sc-head' }, h('b', {}, s.name)), h('p', { class: 'muted small' }, `${rec.fit.bpm} BPM · ${s.simple}`),
+        h('div', { class: 'row' }, pv, h('button', { class: 'btn primary small', onclick: () => { stopPrev(); d.close(); buildCover(tr, rec.id); } }, 'Usar este')));
+    };
+    const d = DJ.app.modal(`Sua versão de "${tr.title}"`, h('div', { class: 'wizard' },
+      h('p', {}, `Você vai cantar "${tr.title}" (${tr.artist}) por cima de uma batida nova, feita pelo app no mesmo tom da original${ki ? ` (${ki.namePt})` : ''}, para a sua voz encaixar. Escolha o estilo:`),
+      h('div', { class: 'style-cards' }, ...recs.map(card))), { wide: true });
+    d.addEventListener('close', stopPrev);
+  }
+
+  // Partes típicas de uma música, ajustadas ao tamanho da original.
+  function coverSections(totalBars) {
+    const base = [['Introdução', 4], ['Verso 1', 16], ['Refrão', 16], ['Verso 2', 16], ['Refrão 2', 16], ['Ponte', 8], ['Refrão final', 16], ['Final', 4]];
+    const sum = base.reduce((s, x) => s + x[1], 0);
+    const k = totalBars / sum;
+    let at = 0;
+    return base.map(([name, bars]) => {
+      const b = Math.max(4, Math.round((bars * k) / 4) * 4);
+      const sec = { id: DJ.sources.uid(), name, start: at * 4, end: (at + b) * 4 };
+      at += b;
+      return sec;
+    });
+  }
+
+  async function buildCover(tr, styleId) {
+    const prog = DJ.app.progress('Montando a sua versão...');
+    try {
+      const a = tr.analysis;
+      const fit = ST.fitTempo(styleId, a.bpm);
+      const durSec = (tr.durationMs ? tr.durationMs / 1000 : 180);
+      const totalBars = Math.max(32, Math.round(durSec * fit.bpm / 240));
+      const p = S.newProject({ name: `Minha versão de ${tr.title} (${ST.S[styleId].name})`, bpm: fit.bpm, key: a.key || ST.S[styleId].key, styleId });
+      p.genre = ST.S[styleId].name;
+      p.sourceTracks = [];
+      p.cover = { trackId: tr.id, title: tr.title, artist: tr.artist, done: {} };
+      p.sections = coverSections(totalBars);
+      const pat = DJ.seq.generateIdea(styleId, { key: p.key, bpm: fit.bpm, seed: Date.now() });
+      p.pattern = pat;
+      const bt = S.addTrack(p, { name: `Batida ${ST.S[styleId].name}`, kind: 'beat' });
+      bt.vol = 0.7;
+      const cache = new Map();
+      let k = 0;
+      for (const sec of p.sections) {
+        prog.update({ text: `Criando a batida: ${sec.name}...`, p: 0.1 + 0.7 * (k++ / p.sections.length) });
+        const bars = Math.ceil((sec.end - sec.start) / 4);
+        const v = variantFor(sec.name.replace(/ \d$/, '').replace(' final', ''), pat);
+        const ck = JSON.stringify([v.drums.map((x) => x.inst), !!v.melody.mute, !!v.bass?.mute, !!v.chords?.mute, bars]);
+        if (!cache.has(ck)) {
+          const buf = await DJ.seq.render(v, bars, { tail: 0 });
+          cache.set(ck, await DJ.sources.add(DJ.dsp.slice(buf, 0, bars * 4 * 60 / p.bpm), { name: `Batida ${sec.name}`, kind: 'beat' }));
+        }
+        S.addClip(bt, { src: cache.get(ck), start: sec.start, offset: 0, len: sec.end - sec.start, name: sec.name });
+      }
+      // guia: a prévia original, na velocidade da batida (fica silenciada; ligue para cantar junto)
+      prog.update({ text: 'Preparando a música original como guia...', p: 0.85 });
+      try {
+        const orig = await DJ.library.getBuffer(tr);
+        const change = fit.bpm / (a.bpm * fit.factor);
+        const guide = Math.abs(change - 1) < 0.002 ? orig : await DJ.dsp.stretchPitch(orig, change, 0);
+        const gt = S.addTrack(p, { name: 'Original (guia)', kind: 'song' });
+        gt.mute = true;
+        const ch = p.sections.find((s) => s.name === 'Refrão');
+        S.addClip(gt, { src: await DJ.sources.add(guide, { name: `Guia — ${tr.title}`, kind: 'song' }), start: ch ? ch.start : 0, offset: 0, len: Math.floor(guide.duration / S.beatSec(p)), name: 'Prévia original (30 s)' });
+      } catch (e) { /* sem guia, segue */ }
+      S.addTrack(p, { name: 'Sua voz', kind: 'voice' });
+      await S.save(p);
+      DJ.taste.record('create', { styleId, trackId: tr.id, bpm: fit.bpm });
+      prog.close();
+      open(p);
+      // e já deixa pronto o remix da prévia de 30 s, em segundo plano
+      previewRemix(tr, styleId);
+    } catch (e) { prog.close(); toast('Erro ao montar: ' + e.message, 8000); console.error(e); }
+  }
+
+  async function previewRemix(tr, styleId) {
+    try {
+      toast('Preparando também o remix da prévia de 30 s, em segundo plano...', 5000);
+      const stems = await DJ.stems.get(tr);
+      const p = await buildStyleRemix(tr, stems, styleId, Date.now(), { quiet: true });
+      if (proj && proj.cover && p) { proj.cover.previewRemixId = p.id; await S.save(proj); if (root().querySelector('.cover-tut')) render(); }
+      toast('Remix da prévia pronto! Está no passo 7 do tutorial e em Meus projetos.', 6000);
+    } catch (e) { toast('Não consegui montar o remix da prévia: ' + e.message, 7000); }
+  }
+
+  // Grava a sua voz a partir de uma parte, com a batida tocando.
+  async function recordFrom(beat, label) {
+    const res = await DJ.app.recordVoiceDialog({ key: proj.key, bpm: proj.bpm, onStart: () => playFrom(Math.max(0, beat - 4)), onStop: () => stopPlay() });
+    if (!res) return;
+    const id = await DJ.sources.add(res.buffer, { name: res.name, kind: 'voice' });
+    let t = proj.tracks.find((x) => x.name === 'Sua voz') || S.addTrack(proj, { name: 'Sua voz', kind: 'voice' });
+    // a gravação começa 1 compasso antes da parte (contagem); o clipe acompanha
+    S.addClip(t, { src: id, start: Math.max(0, beat - 4), offset: 0, len: Math.ceil(res.buffer.duration / S.beatSec(proj)), name: label || res.name });
+    proj.cover.done.gravou = true;
+    markDirty(); await S.save(proj); render();
+  }
+
+  function coverPanel() {
+    const c = proj.cover;
+    const ki = keyInfo(proj.key);
+    const tr = DJ.library.byId(c.trackId);
+    const sec = (n) => proj.sections.find((s) => s.name === n) || proj.sections[0];
+    const mark = (k) => { c.done[k] = true; S.save(proj); };
+    const step = (n, k, title, text, ...btns) => h('li', { class: `tut-step ${c.done[k] ? 'ok' : ''}` },
+      h('div', { class: 'tut-n' }, c.done[k] ? '✓' : String(n)),
+      h('div', { class: 'tut-body' }, h('b', {}, title), h('p', { class: 'muted small' }, text), h('div', { class: 'row' }, ...btns)));
+    let audio = null;
+    const voiceClip = () => { const t = proj.tracks.find((x) => x.name === 'Sua voz'); return t && t.clips.length ? { t, c: t.clips[t.clips.length - 1] } : null; };
+    const letraUrl = `https://www.letras.mus.br/?q=${encodeURIComponent(`${c.title.replace(/\(.*?\)/g, "").trim()} ${c.artist}`)}`;
+    return h('div', { class: 'panel cover-tut' },
+      h('div', { class: 'tut-head' }, h('h3', {}, `Como cantar a sua versão de "${c.title}"`),
+        h('span', { class: 'muted small' }, `Tom: ${ki ? ki.namePt : '?'} · ${Math.round(proj.bpm)} BPM · ${proj.genre}`)),
+      h('ol', { class: 'tut' },
+        step(1, 'ouviu', 'Ouça a original', 'A prévia de 30 s da música original, para lembrar a melodia.',
+          h('button', { class: 'btn small', onclick: async (e) => { if (audio) { audio.pause(); audio = null; e.target.textContent = 'Ouvir a original'; return; } if (!tr) return; audio = new Audio(); const b = await DJ.library.getBuffer(tr); const c2 = DJ.engine.getCtx(); const s = c2.createBufferSource(); s.buffer = b; s.connect(c2.destination); s.start(); audio = { pause: () => s.stop() }; e.target.textContent = 'Parar'; mark('ouviu'); } }, 'Ouvir a original')),
+        step(2, 'letra', 'Pegue a letra', 'Abra a letra num site de letras e deixe aberta ao lado (ou no celular).',
+          h('a', { class: 'btn small', href: letraUrl, target: '_blank', rel: 'noopener', onclick: () => mark('letra') }, 'Abrir a letra')),
+        step(3, 'batida', 'Ouça a batida nova', 'Ouça uma vez inteira e perceba onde cada parte começa (as partes estão nomeadas acima da linha do tempo).',
+          h('button', { class: 'btn small', onclick: () => { playFrom(0); mark('batida'); } }, 'Tocar do começo')),
+        step(4, 'treino', 'Treine o refrão', 'O refrão fica tocando em repetição. Cante junto até ficar confortável. Para ouvir a original por cima, clique em "M" na faixa "Original (guia)".',
+          h('button', { class: 'btn small', onclick: () => { const s = sec('Refrão'); playFrom(s.start, { start: s.start, end: s.end }); mark('treino'); } }, 'Repetir o refrão')),
+        step(5, 'gravou', 'Grave a sua voz', 'Use fone de ouvido (para a batida não entrar no microfone). A batida começa 1 compasso antes: conte "1, 2, 3, 4" e entre cantando. Grave por partes; cada gravação vira um bloco na faixa "Sua voz".',
+          h('button', { class: 'btn small primary', onclick: () => recordFrom(sec('Verso 1').start, 'Verso 1') }, 'Gravar o verso'),
+          h('button', { class: 'btn small primary', onclick: () => recordFrom(sec('Refrão').start, 'Refrão') }, 'Gravar o refrão'),
+          h('button', { class: 'btn small', onclick: () => recordFrom(0, 'Música inteira') }, 'Gravar a música inteira')),
+        step(6, 'tratou', 'Deixe a voz bonita', `Limpeza e autotune leve no tom da música (${ki ? ki.namePt : ''}). Pode experimentar o autotune forte para o efeito de trap/funk.`,
+          h('button', { class: 'btn small', onclick: () => { const v = voiceClip(); if (!v) return toast('Grave sua voz primeiro (passo 5).'); mark('tratou'); processClip(v.t, v.c); } }, 'Tratar a minha voz')),
+        step(7, 'fim', 'Ouça e finalize', 'Ouça tudo, ajuste o volume das faixas e finalize. A versão fica em Meus remixes.',
+          h('button', { class: 'btn small', onclick: () => playFrom(0) }, 'Ouvir tudo'),
+          h('button', { class: 'btn small primary', onclick: () => { mark('fim'); finish(); } }, 'Finalizar'),
+          c.previewRemixId ? h('button', { class: 'btn small', onclick: async () => { const p2 = await S.load(c.previewRemixId); if (p2) open(p2); } }, 'Ver o remix da prévia (30 s)') : h('span', { class: 'muted small' }, 'Remix da prévia: preparando...'))));
+  }
+
   function onKey(e) {
     if (e.key === ' ') { e.preventDefault(); if (proj) togglePlay(); return true; }
     if ((e.key === 'Delete' || e.key === 'Backspace') && sel) { sel.track.clips.splice(sel.track.clips.indexOf(sel.clip), 1); sel = null; markDirty(); drawTimeline(); refreshSel(); return true; }
@@ -631,5 +800,5 @@ DJ.studioUI = (() => {
   function show() { if (!proj) home(); }
   function hide() { stopPlay(); }
 
-  return { show, hide, home, open, wizard, withBeat, onKey, get project() { return proj; } };
+  return { show, hide, home, open, wizard, withBeat, coverStart, coverFromSearch, onKey, get project() { return proj; } };
 })();

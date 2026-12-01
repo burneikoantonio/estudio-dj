@@ -527,6 +527,7 @@ DJ.ui = (() => {
     };
     const menu = h('details', { class: 'row-menu' }, h('summary', { class: 'btn ghost small', title: 'Mais' }, '...'),
       h('div', { class: 'row-menu-body' },
+        h('button', { class: 'btn small', onclick: () => { DJ.look.abrir('create'); DJ.studioUI.coverStart(tr); } }, 'Fazer minha versão (cantar)'),
         h('button', { class: 'btn small', onclick: () => loadToDeck('A', tr) }, 'Tocar no lado A'),
         h('button', { class: 'btn small', onclick: () => loadToDeck('B', tr) }, 'Tocar no lado B'),
         h('button', { class: 'btn small', onclick: () => { DJ.automix.enqueue(tr.id); toast(`Na fila: ${tr.title}`); } }, 'Pôr na fila do Auto DJ'),

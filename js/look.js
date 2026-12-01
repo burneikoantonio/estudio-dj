@@ -171,6 +171,10 @@
     if (!force && sig === homeSig && home.children.length) return; // nada mudou: não repete a animação
     homeSig = sig;
     home.innerHTML = '';
+    home.append(h("div", { class: "hero" },
+      h("div", { class: "hero-txt" }, h("span", { class: "hero-kicker" }, "Faça a sua versão"), h("h2", {}, "Infiel — Marília Mendonça"),
+        h("p", {}, "O app monta uma batida nova no mesmo tom da original e te guia passo a passo para você cantar por cima. O remix da prévia de 30 s fica pronto junto.")),
+      h("button", { class: "btn primary big", onclick: () => { DJ.look.abrir("create"); DJ.studioUI.coverFromSearch("Infiel Marília Mendonça"); } }, "Começar")));
     if (!tracks.length) {
       home.append(h('div', { class: 'home-empty' },
         h('p', {}, 'Ainda não tem músicas aqui.'),
