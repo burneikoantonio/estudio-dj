@@ -45,6 +45,7 @@ DJ.studioUI = (() => {
     const tr = preTrack || await DJ.app.pickTrack('1/3 · Qual música tem a VOZ que você quer usar?', DJ.library.tracks.filter((t) => t.analysis));
     if (!tr) return;
     if (!tr.analysis) { toast('Essa música ainda não foi analisada.'); return; }
+    if (!DJ.library.canRemix(tr)) { toast("O artista dessa música não permite remix (licença ND). Ela pode ser tocada no Mixar, mas não remixada.", 7000); return; }
     const prog = DJ.app.progress('Separando a voz da música...');
     let stems;
     try { stems = await DJ.stems.get(tr, { onProgress: prog.update }); } catch (e) { prog.close(); toast('Não consegui separar: ' + e.message, 8000); return; }
@@ -118,7 +119,7 @@ DJ.studioUI = (() => {
       h('div', { class: 'row' }, h('span', {}, 'Ou escolha qualquer estilo: '), allSel, allPv, h('button', { class: 'btn', onclick: () => { stopPrev(); d.close(); buildStyleRemix(tr, stems, allSel.value, seeds[allSel.value] || Date.now()); } }, 'Usar')),
       h('hr'),
       h('div', { class: 'row' }, h('b', {}, 'Ou: usar a batida de OUTRA música '), h('span', { class: 'q', dataset: { learn: 'mashup' } }, '?'),
-        h('button', { class: 'btn', onclick: async () => { stopPrev(); d.close(); const b = await DJ.app.pickTrack('Usar a batida (instrumental) de qual música?', DJ.library.tracks.filter((t) => t.analysis && t.id !== tr.id)); if (b) buildMashup(tr, stems, b); } }, 'Escolher música da batida'))), { wide: true });
+        h('button', { class: 'btn', onclick: async () => { stopPrev(); d.close(); const b = await DJ.app.pickTrack('Usar a batida (instrumental) de qual música?', DJ.library.tracks.filter((t) => t.analysis && t.id !== tr.id)); if (b && !DJ.library.canRemix(b)) toast("O artista dessa música não permite remix (licença ND). Ela pode ser tocada no Mixar, mas não remixada.", 7000); else if (b) buildMashup(tr, stems, b); } }, 'Escolher música da batida'))), { wide: true });
     d.addEventListener('close', stopPrev);
   }
 
@@ -226,7 +227,7 @@ DJ.studioUI = (() => {
   }
 
   async function editSong() {
-    const tr = await DJ.app.pickTrack('Qual música você quer editar?', DJ.library.tracks.filter((t) => t.analysis));
+    const tr = await DJ.app.pickTrack('Qual música você quer editar?', DJ.library.tracks.filter((t) => t.analysis && DJ.library.canRemix(t)));
     if (!tr) return;
     const a = tr.analysis;
     const p = S.newProject({ name: `${tr.title} (editada)`, bpm: a.bpm, key: a.key || { pc: 0, minor: true } });
@@ -501,7 +502,7 @@ DJ.studioUI = (() => {
     markDirty(); render();
   }
   async function addPart() {
-    const tr = await DJ.app.pickTrack('Pegar uma parte de qual música?', DJ.library.tracks.filter((t) => t.analysis));
+    const tr = await DJ.app.pickTrack('Pegar uma parte de qual música?', DJ.library.tracks.filter((t) => t.analysis && DJ.library.canRemix(t)));
     if (!tr) return;
     const part = await DJ.app.pickFromList('Qual parte?', ['vocals', 'instrumental', 'drums', 'bass', 'other', 'full'].map((k) => ({ label: k === 'full' ? 'Música inteira' : DJ.stems.NAMES[k], value: k })));
     if (!part) return;
@@ -611,7 +612,7 @@ DJ.studioUI = (() => {
         prog.update({ text: 'Convertendo...', p: 0.7 });
         const blob = await DJ.exporter.encode(buf, fmt.value);
         const file = `${DJ.exporter.safeName(p.name)}.${fmt.value}`;
-        if (toLib.checked) await DJ.myremixes.add({ name: p.name, genre: p.genre, preview: usesPreview, styleId: p.styleId, projectId: p.id, sourceTracks: p.sourceTracks || [], blob, duration: buf.duration, format: fmt.value });
+        if (toLib.checked) await DJ.myremixes.add({ name: p.name, genre: p.genre, preview: usesPreview, credits: (p.sourceTracks || []).map((id) => DJ.library.byId(id)).filter((t) => t?.source === "jamendo").map((t) => `${t.artist} — ${t.title} (${DJ.jamendo.licenseName(t.license)}, Jamendo)`), styleId: p.styleId, projectId: p.id, sourceTracks: p.sourceTracks || [], blob, duration: buf.duration, format: fmt.value });
         if (toSp.checked) { try { await DJ.exporter.saveToFolder(blob, file); } catch (e) { toast('Pasta do Spotify: ' + e.message, 6000); } }
         if (toDl.checked) DJ.exporter.download(blob, file);
         DJ.taste.record('export', { styleId: p.styleId, bpm: p.bpm });

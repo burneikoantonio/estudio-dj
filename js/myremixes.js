@@ -84,7 +84,7 @@ DJ.myremixes = (() => {
   function row(it, list, i) {
     return h('div', { class: 'mr-row' },
       h('button', { class: 'btn small primary', onclick: () => play(list, i) }, '▶︎'),
-      h('div', { class: 'mr-name' }, h('b', {}, it.name), h('span', { class: 'muted small' }, `${fmtTime(it.duration)} · ${(it.format || 'mp3').toUpperCase()} · ${new Date(it.createdAt).toLocaleDateString()}`)),
+      h('div', { class: 'mr-name' }, h('b', {}, it.name), h('span', { class: 'muted small' }, `${fmtTime(it.duration)} · ${(it.format || 'mp3').toUpperCase()} · ${new Date(it.createdAt).toLocaleDateString()}`), it.credits?.length ? h("span", { class: "muted small" }, "Créditos: " + it.credits.join("; ")) : null),
       h('button', { class: `btn small ghost ${it.likes > 0 ? 'on' : ''}`, title: 'Curti (o app aprende seu gosto)', onclick: async () => { it.likes = 1; await DJ.db.put('remixes', it); DJ.taste.record('like', { styleId: it.styleId }); render(); } }, 'Curti'),
       h('button', { class: `btn small ghost ${it.likes < 0 ? 'on' : ''}`, title: 'Não curti', onclick: async () => { it.likes = -1; await DJ.db.put('remixes', it); DJ.taste.record('dislike', { styleId: it.styleId }); render(); } }, 'NÃ£o curti'),
       h('button', { class: 'btn small ghost', title: 'Mover para outra seção', onclick: async () => { const names = await sectionNames(); const n = prompt(`Mover para qual seção?\n(${names.join(', ')})`, it.genre); if (n) { it.genre = n; await DJ.db.put('remixes', it); render(); } } }, 'Seção'),

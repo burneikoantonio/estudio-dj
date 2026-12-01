@@ -140,14 +140,28 @@ DJ.library = (() => {
     await putTrack(rec);
     emit();
   }
+  // Música inteira do Jamendo (grátis, Creative Commons): toca direto do servidor deles.
+  async function addJamendo(t) {
+    let rec = tracks.find((x) => x.id === t.id);
+    if (!rec) {
+      rec = { id: t.id, name: `${t.artist} - ${t.name}`, title: t.name, artist: t.artist, source: 'jamendo', audioUrl: t.audio, art: t.art,
+        genre: t.genres?.[0], license: t.license, noDerivs: !!t.noDerivs, nonCommercial: !!t.nonCommercial, shareurl: t.shareurl, addedAt: Date.now(), plays: 0 };
+      tracks.push(rec);
+      await putTrack(rec);
+      emit();
+    }
+    return rec;
+  }
+  // Pode virar remix? Não quando a licença do artista proíbe obras derivadas ("ND").
+  const canRemix = (idOrTrack) => { const t = typeof idOrTrack === 'string' ? tracks.find((x) => x.id === idOrTrack) : idOrTrack; return !(t?.source === 'jamendo' && t.noDerivs); };
   const isPreview = (idOrTrack) => { const t = typeof idOrTrack === 'string' ? tracks.find((x) => x.id === idOrTrack) : idOrTrack; return t?.source === 'preview'; };
 
   async function getBuffer(tr) {
     if (bufferCache.has(tr.id)) return bufferCache.get(tr.id);
     let buffer;
     if (tr.source === 'demo') buffer = await DJ.synth.demoTrack(tr.demo);
-    else if (tr.source === 'preview') {
-      const r = await fetch(tr.preview);
+    else if (tr.source === 'preview' || tr.source === 'jamendo') {
+      const r = await fetch(tr.source === 'jamendo' ? tr.audioUrl : tr.preview);
       if (!r.ok) throw new Error('Não consegui baixar a prévia dessa música agora.');
       buffer = await DJ.engine.decode(await r.arrayBuffer());
     } else {
@@ -223,7 +237,7 @@ DJ.library = (() => {
   }
 
   return {
-    init, on, addFiles, addPreview, setSpotifyArt, isPreview, openFolder, reconnectFolder, addDemoTracks, prepare, getBuffer, analyzeAll, analyzeTrack, save, remove, match, suggest,
+    init, on, addFiles, addPreview, addJamendo, canRemix, setSpotifyArt, isPreview, openFolder, reconnectFolder, addDemoTracks, prepare, getBuffer, analyzeAll, analyzeTrack, save, remove, match, suggest,
     get tracks() { return tracks; },
     get hasFolder() { return !!dirHandle; },
     get folderNeedsPermission() { return folderNeedsPermission; },

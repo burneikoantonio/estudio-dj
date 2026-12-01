@@ -14,7 +14,7 @@
     $$('.tab[data-view]').forEach((x) => x.classList.toggle('active', x.dataset.view === name));
     $$('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${name}`));
     if (name === 'mix') { UI.drawOverviewStatic('A'); UI.drawOverviewStatic('B'); }
-    if (name === 'library') DJ.spotify.render($('#spotify-panel'));
+    if (name === 'library') { DJ.spotify.render($('#spotify-panel')); DJ.jamendo.render($('#jamendo-panel')); }
     if (!skipShow) MODS[name]?.()?.show?.();
   }
   $$('.tab[data-view]').forEach((b) => b.addEventListener('click', () => showView(b.dataset.view)));
@@ -140,7 +140,7 @@
 
   // ---------- Gravação ----------
   $('#rec-btn').addEventListener('click', async () => {
-    if (!E.recording()) { if ([E.deck("A"), E.deck("B")].some((d) => d.track && DJ.library.isPreview(d.track.rec))) { toast("Com prévias de 30 s tocando, a gravação não fica disponível. Use músicas que você tenha como arquivo."); return; }
+    if (!E.recording()) { if ([E.deck("A"), E.deck("B")].some((d) => d.track && (DJ.library.isPreview(d.track.rec) || !DJ.library.canRemix(d.track.rec)))) { toast("Com prévias de 30 s ou músicas que não permitem remix tocando, a gravação do mix não fica disponível."); return; }
       E.startRecording(); toast('Gravando tudo que sai do master...'); return; }
     const blob = await E.stopRecording();
     if (!blob) return;
@@ -207,7 +207,7 @@
 
   // ---------- Início ----------
   DJ.library.init().then(async () => {
-    await Promise.all([DJ.taste.load(), DJ.exporter.init(), DJ.spotify.init().catch(() => {})]);
+    await Promise.all([DJ.taste.load(), DJ.exporter.init(), DJ.jamendo.init().catch(() => {}), DJ.spotify.init().catch(() => {})]);
     if (DJ.spotify.justConnected) showView('library');
     setTimeout(() => DJ.spotify.refreshArt().catch(() => {}), 3000);
     UI.renderLists();

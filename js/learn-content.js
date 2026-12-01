@@ -487,3 +487,12 @@ Object.assign(DJ.learnContent.terms, {
     sound: '', tip: 'Músicas ao vivo, remixes e versões diferentes podem trazer a prévia de outra versão: confira o BPM se algo parecer estranho.', demo: null,
   },
 });
+
+Object.assign(DJ.learnContent.terms, {
+  jamendo: {
+    title: 'Músicas grátis do Jamendo',
+    simple: 'Um acervo legal e gratuito com milhares de músicas completas de artistas independentes. Elas entram inteiras no app, sem pagar e sem baixar arquivo.',
+    tech: 'As músicas têm licença Creative Commons, escolhida pelo artista. "BY" = dar crédito; "NC" = só uso não comercial (não pode vender); "ND" = não pode modificar: essas o app deixa tocar no Mixar, mas não remixar. Os créditos de quem você usar ficam guardados no remix.',
+    sound: '', tip: 'Use os estilos (Latina, Hip hop, Funk...) para achar músicas que combinam com o que você gosta.', demo: null,
+  },
+});

@@ -341,6 +341,7 @@ DJ.beatmaker = (() => {
   async function makeChops() {
     const tr = await pickTrack('Cortar o vocal de qual música?');
     if (!tr) return;
+    if (!DJ.library.canRemix(tr)) { toast("O artista dessa música não permite usar pedaços dela (licença ND).", 7000); return; }
     const prog = DJ.app.progress('Separando a voz da música...');
     try {
       const stems = await DJ.stems.get(tr, { onProgress: prog.update });

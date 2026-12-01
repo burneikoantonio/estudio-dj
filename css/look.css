@@ -327,3 +327,12 @@ body[data-aba=create] .create-sub { display: flex; }
   .bm-simple .bm-cell { height: 24px; border-radius: 5px; }
   .create-sub { margin: 0 -12px; padding-left: 12px; }
 }
+.jm-card { margin-top: 10px; }
+.jm-search { margin: 10px 0 6px; }
+.jm-q { flex: 1; min-width: 200px; }
+.jm-genres { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 10px; }
+.jm-genres .chip { padding: 6px 12px; font-size: 13px; }
+.jm-list { display: flex; flex-direction: column; max-height: 460px; overflow: auto; }
+.jm-row { grid-template-columns: 44px minmax(0, 1fr) auto auto auto !important; }
+.jm-lic { white-space: nowrap; color: var(--muted); }
+@media (max-width: 700px) { .jm-lic { display: none; } .jm-row { grid-template-columns: 44px minmax(0, 1fr) auto auto !important; } }
