@@ -15,6 +15,13 @@ DJ.beatmaker = (() => {
   let pads = [];         // [{ label, kind: 'inst'|'sample'|'fx', id }]
   let chopIds = [];      // ids de samples (vocal chops / voz gravada)
   let savedId = null;
+  const openSecs = {};
+  let advanced = false; // modo simples por padrão
+  const ICON = {
+    play: '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>',
+    stop: '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>',
+  };
+  const previewSamples = new Set();
 
   // ---------- utilidades ----------
   function chordName(key, deg) {
@@ -55,24 +62,53 @@ DJ.beatmaker = (() => {
     const swing = h('input', { type: 'range', min: 0, max: 0.5, step: 0.01, value: p.swing || 0 });
     swing.addEventListener('input', () => { p.swing = +swing.value; });
 
-    const playBtn = h('button', { class: `btn big ${player.playing ? 'on' : 'primary'}`, onclick: () => toggle() }, player.playing ? '■ Parar' : '▶︎ Tocar');
+    const playBtn = h('button', { class: `bm-play ${player.playing ? 'on' : ''}`, title: player.playing ? 'Parar' : 'Tocar', onclick: () => toggle(), html: player.playing ? ICON.stop : ICON.play });
 
+    const more = h('details', { class: 'more bm-more' }, h('summary', { class: 'btn' }, 'Mais'),
+      h('div', { class: 'more-body bm-more-body' },
+        h('label', {}, 'Velocidade (BPM) ', bpm), h('label', {}, 'Tom ', keySel), h('label', {}, 'Balanço ', swing),
+        h('button', { class: 'btn small', onclick: likeSong }, 'Parecida com uma música'),
+        h('button', { class: 'btn small', onclick: saveBeat }, 'Salvar'),
+        h('button', { class: 'btn small', onclick: openSaved }, 'Meus beats'),
+        h('button', { class: 'btn small', onclick: toStudio }, 'Levar para o Remix'),
+        h('button', { class: 'btn small', onclick: exportBeat }, 'Exportar'),
+        h('button', { class: 'btn small', onclick: () => { advanced = !advanced; render(); } }, advanced ? 'Modo simples' : 'Mostrar tudo (avançado)')));
     root.append(
-      h('div', { class: 'bm-top panel' },
-        h('label', {}, 'Estilo ', h('span', { class: 'q', dataset: { learn: 'style_' + p.styleId } }, '?'), styleSel),
-        h('label', {}, 'BPM ', h('span', { class: 'q', dataset: { learn: 'bpm' } }, '?'), bpm),
-        h('label', {}, 'Tom ', h('span', { class: 'q', dataset: { learn: 'key' } }, '?'), keySel),
-        h('label', {}, 'Swing ', h('span', { class: 'q', dataset: { learn: 'swing' } }, '?'), swing),
-        playBtn,
-        h('button', { class: 'btn', title: 'Cria uma batida nova no estilo escolhido', onclick: () => { setPattern(SEQ.generateIdea(p.styleId, { seed: Date.now() })); DJ.taste.record('create', { styleId: p.styleId }); } }, 'Ideia nova'),
-        h('button', { class: 'btn', onclick: likeSong }, 'Parecida com uma música'),
-        h('button', { class: 'btn', onclick: saveBeat }, 'Salvar'),
-        h('button', { class: 'btn', onclick: openSaved }, 'Meus beats'),
-        h('button', { class: 'btn', onclick: toStudio }, '→ Levar para o estúdio'),
-        h('button', { class: 'btn', onclick: exportBeat }, 'Exportar'),
-      ),
-      h('div', { class: 'bm-info' }, h('b', {}, s.name || ''), ' — ', s.simple || '', h('div', { class: 'muted small' }, s.tech || '')),
+      h('div', { class: 'bm-top' },
+        h('h1', { class: 'page-title' }, 'Criar beat'),
+        h('div', { class: 'bm-top-ctl' }, playBtn,
+          h('button', { class: 'btn primary', title: 'Cria uma batida nova no estilo escolhido', onclick: () => { setPattern(SEQ.generateIdea(p.styleId, { seed: Date.now() })); DJ.taste.record('create', { styleId: p.styleId }); } }, 'Nova ideia'),
+          styleSel, more)),
+      h('p', { class: 'bm-info muted' }, s.simple || '', ' ', h('span', { class: 'q', dataset: { learn: 'style_' + p.styleId } }, '?')),
     );
+
+    if (!advanced) {
+      // modo simples: só a grade. Clique num quadradinho para ligar/desligar; no nome, para silenciar.
+      const grid = h('div', { class: 'bm-grid bm-simple' });
+      grid.append(h('div', { class: 'bm-row head' }, h('div', { class: 'bm-name' }),
+        h('div', { class: 'bm-steps' }, ...Array.from({ length: 16 }, (_, i) => h('div', { class: `bm-num ${i % 4 === 0 ? 'beat' : ''}` }, i % 4 === 0 ? String(i / 4 + 1) : '')))));
+      p.drums.forEach((row) => {
+        const steps = h('div', { class: 'bm-steps' });
+        const full = row.steps.length > 16;
+        for (let i = 0; i < 16; i++) {
+          const ch = row.steps[i % row.steps.length];
+          const c = cell(ch && ch !== '.', ch, () => {
+            const cur = full ? row.steps.split('') : row.steps.split('');
+            const next = (cur[i] || '.') === '.' ? 'x' : '.';
+            if (full) for (let b = 0; b < cur.length / 16; b++) cur[b * 16 + i] = next; else cur[i] = next;
+            row.steps = cur.join(''); render();
+          }, i % 4 === 0 ? 'beat' : '');
+          c.dataset.step = i;
+          steps.append(c);
+        }
+        const nome = row.inst.startsWith('sample:') ? 'Sample' : (INS.I[row.inst]?.name || row.inst);
+        grid.append(h('div', { class: `bm-row ${row.mute ? 'muted-row' : ''}` },
+          h('button', { class: 'bm-inst', title: row.mute ? 'Ligar o som' : 'Silenciar', onclick: () => { row.mute = !row.mute; render(); } }, nome), steps));
+      });
+      root.append(grid);
+      highlight(curStep);
+      return;
+    }
 
     // compassos
     const bars = h('div', { class: 'bm-bars' }, h('span', { class: 'lbl' }, 'Editar: '),
@@ -91,21 +127,19 @@ DJ.beatmaker = (() => {
     addSel.addEventListener('change', () => { if (!addSel.value) return; p.drums.push({ inst: addSel.value, vol: 0.8, steps: '................' }); rebuildPads(); render(); });
     grid.append(h('div', { class: 'bm-row' }, h('div', { class: 'bm-name' }, addSel)));
 
-    // baixo
-    grid.append(h('div', { class: 'bm-sep' }, 'Baixo ', h('span', { class: 'q', dataset: { learn: 'bassline' } }, '?'), h('span', { class: 'muted small' }, ' clique para trocar: 1 = nota do acorde, 5 = quinta, 8 = oitava, 3 = terça')));
-    grid.append(bassRow());
+    // baixo e acordes (ficam escondidos até abrir)
+    const bassBox = h("div", { class: "bm-hidden-rows" + (openSecs.bass ? " open" : "") });
+    grid.append(h("button", { class: "btn ghost small bm-toggle", onclick: () => { openSecs.bass = !openSecs.bass; render(); } }, openSecs.bass ? "Esconder baixo e acordes" : "Mostrar baixo e acordes"), bassBox);
+    bassBox.append(h("div", { class: "bm-sep" }, "Baixo ", h('span', { class: 'q', dataset: { learn: 'bassline' } }, '?'), h('span', { class: 'muted small' }, ' clique para trocar: 1 = nota do acorde, 5 = quinta, 8 = oitava, 3 = terça')));
+    bassBox.append(bassRow());
 
     // acordes
-    grid.append(h('div', { class: 'bm-sep' }, 'Acordes ', h('span', { class: 'q', dataset: { learn: 'chords' } }, '?')));
-    grid.append(chordsRow());
+    bassBox.append(h("div", { class: "bm-sep" }, "Acordes ", h("span", { class: "q", dataset: { learn: "chords" } }, "?")));
+    bassBox.append(chordsRow());
 
     root.append(grid);
-
-    // melodia (piano roll)
-    root.append(melodyRoll());
-
-    // pads
-    root.append(padsPanel());
+    const sec = (id, title, el) => { const d = h("details", { class: "bm-sec", open: !!openSecs[id] }, h("summary", {}, title), el); d.addEventListener("toggle", () => { openSecs[id] = d.open; }); return d; };
+    root.append(sec("melody", "Melodia", melodyRoll()), sec("pads", "Pads ao vivo, vocal chops e sua voz", padsPanel()));
 
     highlight(curStep);
   }
@@ -274,8 +308,8 @@ DJ.beatmaker = (() => {
   function toggle() {
     if (player.playing) { player.stop(); curStep = -1; highlight(-1); }
     else { player.onStep = (s) => { curStep = s; highlight(s); }; player.start(p); }
-    const b = document.querySelector('#view-beat .bm-top .btn.big');
-    if (b) { b.textContent = player.playing ? '■ Parar' : '▶︎ Tocar'; b.classList.toggle('primary', !player.playing); b.classList.toggle('on', player.playing); }
+    const b = document.querySelector('#view-beat .bm-play');
+    if (b) { b.innerHTML = player.playing ? ICON.stop : ICON.play; b.classList.toggle('on', player.playing); b.title = player.playing ? 'Parar' : 'Tocar'; }
   }
   function highlight(s) {
     document.querySelectorAll('#view-beat .bm-cell.now, #view-beat .roll-cell.now').forEach((e) => e.classList.remove('now'));
@@ -316,6 +350,7 @@ DJ.beatmaker = (() => {
       for (const [i, c] of cuts.entries()) {
         const buf = DJ.dsp.slice(stems.vocals, c.start / stems.vocals.sampleRate, c.end / stems.vocals.sampleRate);
         const id = await DJ.sources.add(buf, { name: `${tr.title} — corte ${i + 1}`, kind: 'chop' });
+        if (DJ.library.isPreview(tr)) previewSamples.add(id);
         SEQ.samples.set(id, { name: `${tr.title} ${i + 1}`, buffer: buf });
         chopIds.unshift(id);
       }
@@ -364,6 +399,7 @@ DJ.beatmaker = (() => {
     } catch (e) { prog.close(); toast(e.message); }
   }
   async function exportBeat() {
+    if ([...p.drums.map((d) => d.inst), p.melody?.inst || ""].some((i) => i.startsWith("sample:") && previewSamples.has(i.slice(7)))) { toast("Esse beat usa pedaços de uma prévia de 30 s: ele pode ser tocado aqui, mas não exportado."); return; }
     const bars = parseInt(prompt('Quantos compassos exportar? (4 compassos ≈ ' + Math.round(16 * 60 / p.bpm) + ' s)', '16'), 10);
     if (!bars) return;
     const prog = DJ.app.progress('Gravando e convertendo para MP3...');

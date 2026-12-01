@@ -589,6 +589,8 @@ DJ.studioUI = (() => {
     const toLib = h('input', { type: 'checkbox', checked: true });
     const toDl = h('input', { type: 'checkbox' });
     const toSp = h('input', { type: 'checkbox', checked: !!DJ.exporter.folderName });
+    const usesPreview = (p.sourceTracks || []).some((id) => DJ.library.isPreview(id));
+    if (usesPreview) { toDl.checked = false; toDl.disabled = true; toSp.checked = false; toSp.disabled = true; toLib.disabled = true; }
     const go = h('button', { class: 'btn primary big' }, 'Finalizar');
     const d = DJ.app.modal('✓ Finalizar música', h('div', { class: 'finish' },
       h('label', {}, 'Nome ', name),
@@ -597,6 +599,7 @@ DJ.studioUI = (() => {
       h('label', { class: 'switch' }, toLib, ' Guardar em "Meus remixes" (toca no app)'),
       h('label', { class: 'switch' }, toSp, ` Salvar na pasta do Spotify ${DJ.exporter.folderName ? `(${DJ.exporter.folderName})` : '(escolha a pasta em Meus remixes)'}`),
       h('label', { class: 'switch' }, toDl, ' Baixar o arquivo'),
+      usesPreview ? h("p", { class: "muted small" }, "Este remix usa prévias de 30 segundos das suas playlists, então ele fica só dentro do app (para ouvir em Meus remixes). Para baixar ou levar ao Spotify, use músicas que você tenha como arquivo.") : null,
       go));
     go.onclick = async () => {
       d.close();
@@ -608,7 +611,7 @@ DJ.studioUI = (() => {
         prog.update({ text: 'Convertendo...', p: 0.7 });
         const blob = await DJ.exporter.encode(buf, fmt.value);
         const file = `${DJ.exporter.safeName(p.name)}.${fmt.value}`;
-        if (toLib.checked) await DJ.myremixes.add({ name: p.name, genre: p.genre, styleId: p.styleId, projectId: p.id, sourceTracks: p.sourceTracks || [], blob, duration: buf.duration, format: fmt.value });
+        if (toLib.checked) await DJ.myremixes.add({ name: p.name, genre: p.genre, preview: usesPreview, styleId: p.styleId, projectId: p.id, sourceTracks: p.sourceTracks || [], blob, duration: buf.duration, format: fmt.value });
         if (toSp.checked) { try { await DJ.exporter.saveToFolder(blob, file); } catch (e) { toast('Pasta do Spotify: ' + e.message, 6000); } }
         if (toDl.checked) DJ.exporter.download(blob, file);
         DJ.taste.record('export', { styleId: p.styleId, bpm: p.bpm });

@@ -94,7 +94,7 @@
     $('#lib-status').textContent = '';
     analyzing = false;
   }
-  const dz = $('#drop-zone');
+  const dz = $('#view-library');
   ['dragover', 'dragenter'].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add('over'); }));
   dz.addEventListener('dragleave', () => dz.classList.remove('over'));
   dz.addEventListener('drop', async (e) => {
@@ -140,7 +140,8 @@
 
   // ---------- Gravação ----------
   $('#rec-btn').addEventListener('click', async () => {
-    if (!E.recording()) { E.startRecording(); toast('Gravando tudo que sai do master...'); return; }
+    if (!E.recording()) { if ([E.deck("A"), E.deck("B")].some((d) => d.track && DJ.library.isPreview(d.track.rec))) { toast("Com prévias de 30 s tocando, a gravação não fica disponível. Use músicas que você tenha como arquivo."); return; }
+      E.startRecording(); toast('Gravando tudo que sai do master...'); return; }
     const blob = await E.stopRecording();
     if (!blob) return;
     const ext = blob.type.includes('mp4') ? 'm4a' : blob.type.includes('ogg') ? 'ogg' : 'webm';
@@ -208,6 +209,7 @@
   DJ.library.init().then(async () => {
     await Promise.all([DJ.taste.load(), DJ.exporter.init(), DJ.spotify.init().catch(() => {})]);
     if (DJ.spotify.justConnected) showView('library');
+    setTimeout(() => DJ.spotify.refreshArt().catch(() => {}), 3000);
     UI.renderLists();
     if (!DJ.library.tracks.length) toast('Bem-vindo! Comece em Biblioteca → Músicas de demonstração, ou adicione suas músicas.', 7000);
     else if (DJ.library.tracks.some((t) => !t.analysis)) analyzeAll();

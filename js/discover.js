@@ -109,9 +109,12 @@ DJ.discover = (() => {
     for (const t of tracks) {
       if (job?.cancel) break;
       const name = t.name, artist = t.artists?.[0]?.name || '';
+      const spotifyArt = t.album?.images?.[0]?.url || null;
       const existing = refs.find((r) => r.spotifyId === t.id) || refs.find((r) => norm(r.name) === norm(name) && norm(r.artist) === norm(artist) && r.bpm);
       if (existing) {
-        if (!existing.playlists?.includes(pl.name)) { existing.playlists = [...(existing.playlists || []), pl.name]; existing.spotifyId = t.id; existing.spotifyUri = t.uri; await DJ.db.put('refs', existing); }
+        if (!existing.playlists?.includes(pl.name) || existing.spotifyArt !== spotifyArt) { existing.playlists = [...new Set([...(existing.playlists || []), pl.name])]; existing.spotifyId = t.id; existing.spotifyUri = t.uri; existing.spotifyArt = spotifyArt; await DJ.db.put("refs", existing); }
+        if (existing.localId) DJ.library.setSpotifyArt(existing.localId, spotifyArt, t.uri);
+        if (!existing.localId && existing.preview) await DJ.library.addPreview(existing);
         done++; found++; onProg(done, tracks.length, name); continue;
       }
       try {
@@ -126,8 +129,9 @@ DJ.discover = (() => {
           return { r, s };
         }).sort((a, b) => b.s - a.s)[0];
         if (pick && pick.s >= 3) {
-          const rec = await analyze({ ...pick.r, name, artist, spotifyId: t.id, spotifyUri: t.uri, playlists: [pl.name] });
-          void rec; found++;
+          const rec = await analyze({ ...pick.r, name, artist, spotifyId: t.id, spotifyUri: t.uri, spotifyArt, playlists: [pl.name] });
+          if (!rec.localId) await DJ.library.addPreview(rec); else DJ.library.setSpotifyArt(rec.localId, spotifyArt, t.uri);
+          found++;
         }
       } catch (e) {
         if (/pausa/.test(e.message)) { onProg(done, tracks.length, 'pausa de 60 s pedida pelo serviço...'); await new Promise((r) => setTimeout(r, 60000)); }
@@ -281,5 +285,5 @@ DJ.discover = (() => {
 
   function hide() { audio.pause(); }
 
-  return { render, show: render, hide, itunes, analyze, recommend, buildSet, load, get refs() { return refs; } };
+  return { render, show: render, hide, itunes, analyze, recommend, buildSet, load, importPlaylist, get refs() { return refs; } };
 })();

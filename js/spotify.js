@@ -78,7 +78,7 @@ DJ.spotify = (() => {
   }
   async function playlistTracks(id) {
     const out = [];
-    let url = `/playlists/${id}/tracks?limit=100&fields=next,items(track(id,uri,name,duration_ms,artists(name)))`;
+    let url = `/playlists/${id}/tracks?limit=100&fields=next,items(track(id,uri,name,duration_ms,artists(name),album(images)))`;
     while (url) { const j = await api(url); out.push(...j.items.map((i) => i.track).filter((t) => t && t.id)); url = j.next; }
     return out;
   }
@@ -115,36 +115,80 @@ DJ.spotify = (() => {
     root.innerHTML = '';
     const connected = !!tok;
     if (!clientId || !connected) {
-      const input = h('input', { type: 'text', placeholder: 'Cole aqui o Client ID do seu app do Spotify', value: clientId || '', class: 'sp-input' });
-      root.append(
-        h('h3', {}, 'Spotify ', h('span', { class: 'q', dataset: { learn: 'spotify' } }, '?')),
-        h('p', { class: 'muted' }, 'Ligando o Spotify, o app lê suas playlists para sugerir o que remixar e cria playlists para você. Precisa fazer uma vez só:'),
-        h('ol', { class: 'sp-steps' },
-          h('li', {}, 'Entre em ', h('a', { href: 'https://developer.spotify.com/dashboard', target: '_blank', rel: 'noopener' }, 'developer.spotify.com/dashboard'), ' com a sua conta Premium e clique em "Create app".'),
-          h('li', {}, 'Nome: "Estúdio DJ". Em "Redirect URIs" adicione exatamente: ', h('code', {}, redirectUri()), '. Marque "Web API" e salve.'),
-          h('li', {}, 'Copie o "Client ID" (não é senha) e cole abaixo.')),
-        h('div', { class: 'row' }, input,
-          h('button', { class: 'btn primary', onclick: async () => { try { await setClientId(input.value); await login(); } catch (e) { toast(e.message); } } }, 'Conectar ao Spotify')),
-      );
+      const input = h('input', { type: 'text', placeholder: 'Client ID do seu app do Spotify', value: clientId || '', class: 'sp-input' });
+      root.append(h('div', { class: 'sp-card' },
+        h('div', { class: 'sp-row' },
+          h('div', {}, h('b', {}, 'Spotify'), h('div', { class: 'muted small' }, 'Conecte para trazer suas playlists para o app.')),
+          h('span', { class: 'q', dataset: { learn: 'spotify' } }, '?')),
+        h('details', { class: 'sp-how' }, h('summary', {}, 'Como conectar'),
+          h('ol', { class: 'sp-steps' },
+            h('li', {}, 'Entre em ', h('a', { href: 'https://developer.spotify.com/dashboard', target: '_blank', rel: 'noopener' }, 'developer.spotify.com/dashboard'), ' e clique em "Create app".'),
+            h('li', {}, 'Em "Redirect URIs" adicione: ', h('code', {}, redirectUri()), ' e marque "Web API".'),
+            h('li', {}, 'Copie o "Client ID" e cole abaixo.')),
+          h('div', { class: 'row' }, input,
+            h('button', { class: 'btn primary', onclick: async () => { try { await setClientId(input.value); await login(); } catch (e) { toast(e.message); } } }, 'Conectar')))));
       return;
     }
-    const list = h('div', { class: 'sp-playlists' });
     const detail = h('div', { class: 'sp-detail' });
-    root.append(
-      h('div', { class: 'sp-head' }, h('h3', {}, 'Spotify conectado'),
-        h('button', { class: 'btn small', onclick: () => loadPlaylists().catch((e) => toast(e.message)) }, '↻ Atualizar playlists'),
-        h('button', { class: 'btn small ghost', onclick: logout }, 'Desconectar')),
-      h('div', { class: 'sp-body' }, list, detail),
-    );
+    const list = h('div', { class: 'sp-playlists' });
+    const browse = h('details', { class: 'sp-browse' }, h('summary', {}, 'Ver playlists'), h('div', { class: 'sp-body' }, list, detail));
+    root.append(h('div', { class: 'sp-card' },
+      h('div', { class: 'sp-row' },
+        h('div', {}, h('b', {}, 'Spotify conectado'), h('div', { class: 'muted small' }, 'Importe uma playlist: as músicas entram no app com capa, BPM e tom (prévia de 30 s).')),
+        h('button', { class: 'btn primary', onclick: () => importDialog() }, 'Importar uma playlist'),
+        h('button', { class: 'btn ghost small', onclick: logout }, 'Desconectar')),
+      browse));
     const draw = () => {
       list.innerHTML = '';
-      if (!playlists.length) list.append(h('div', { class: 'muted' }, 'Clique em "Atualizar playlists".'));
-      for (const pl of playlists) {
-        list.append(h('button', { class: 'sp-pl', onclick: () => openPlaylist(pl, detail) }, h('b', {}, pl.name), h('span', { class: 'muted small' }, `${pl.tracks?.total ?? pl.items?.total ?? ''} músicas`)));
-      }
+      for (const pl of playlists) list.append(h('button', { class: 'sp-pl', onclick: () => openPlaylist(pl, detail) }, h('b', {}, pl.name), h('span', { class: 'muted small' }, `${pl.tracks?.total ?? pl.items?.total ?? ''} músicas`)));
     };
-    draw();
-    if (!playlists.length) loadPlaylists().then(draw).catch((e) => toast('Spotify: ' + e.message));
+    browse.addEventListener('toggle', () => { if (browse.open) (playlists.length ? Promise.resolve() : loadPlaylists()).then(draw).catch((e) => toast('Spotify: ' + e.message)); });
+  }
+
+  // Coloca a capa oficial do Spotify em todas as músicas do app que vieram (ou estão) no Spotify.
+  async function refreshArt() {
+    // prévias que vieram da busca (sem link do Spotify): acha a mesma música no Spotify
+    if (tok) for (const t of DJ.library.tracks.filter((x) => x.source === 'preview' && !x.spotify?.uri)) {
+      try { const uri = await searchUri({ title: t.title, artist: t.artist }); if (uri) { t.spotify = { uri }; await DJ.library.save(t); } } catch (e) { break; }
+    }
+    const todo = DJ.library.tracks.filter((t) => t.spotify?.uri && !t.spotifyArt);
+    if (!todo.length) return 0;
+    const idOf = (uri) => uri.split(':').pop();
+    let n = 0;
+    if (tok) {
+      for (let i = 0; i < todo.length; i += 50) {
+        const part = todo.slice(i, i + 50);
+        try {
+          const j = await api(`/tracks?ids=${part.map((t) => idOf(t.spotify.uri)).join(',')}`);
+          for (const [k, tr] of (j.tracks || []).entries()) { const url = tr?.album?.images?.[0]?.url; if (url) { await DJ.library.setSpotifyArt(part[k].id, url); n++; } }
+        } catch (e) { break; }
+      }
+    }
+    // sem login (ou se a API recusar): usa a imagem pública da página da música
+    for (const t of DJ.library.tracks.filter((x) => x.spotify?.uri && !x.spotifyArt)) {
+      try {
+        const r = await fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent('https://open.spotify.com/track/' + idOf(t.spotify.uri))}`);
+        const j = await r.json();
+        if (j.thumbnail_url) { await DJ.library.setSpotifyArt(t.id, j.thumbnail_url); n++; }
+      } catch (e) { /* segue */ }
+    }
+    return n;
+  }
+
+  // Escolhe uma playlist e traz as músicas para o app (prévias de 30 s, com capa, BPM e tom).
+  async function importDialog() {
+    let pls = playlists;
+    try { if (!pls.length) pls = await loadPlaylists(); } catch (e) { return toast('Spotify: ' + e.message); }
+    const pick = await DJ.app.pickFromList('Importar qual playlist?', pls.map((pl) => ({ label: pl.name, sub: `${pl.tracks?.total ?? pl.items?.total ?? '?'} músicas · cerca de 3 s por música`, value: pl })));
+    if (!pick) return;
+    const prog = DJ.app.progress(`Trazendo "${pick.name}"...`);
+    let cancel = false;
+    try {
+      const r = await DJ.discover.importPlaylist(pick, (i, n, name) => { prog.update({ text: `"${pick.name}": ${i} de ${n} — ${name}`, p: i / n }); return cancel; });
+      toast(`${r.found} de ${r.total} músicas de "${pick.name}" estão no app.`, 6000);
+      refreshArt();
+    } catch (e) { toast('Erro: ' + e.message, 6000); }
+    prog.close();
   }
 
   async function openPlaylist(pl, root) {
@@ -156,6 +200,7 @@ DJ.spotify = (() => {
       const rows = tracks.map((t) => {
         const local = findLocal(t);
         if (local) { have++; if (!local.spotify) { local.spotify = { uri: t.uri, playlist: pl.name }; DJ.library.save(local); } }
+        if (local && t.album?.images?.[0]) DJ.library.setSpotifyArt(local.id, t.album.images[0].url, t.uri);
         return h('div', { class: `sp-tr ${local ? 'have' : ''}` },
           h('span', {}, local ? '✓' : '·'),
           h('span', { class: 'sp-name' }, `${t.name} — ${t.artists.map((a) => a.name).join(', ')}`),
@@ -170,5 +215,5 @@ DJ.spotify = (() => {
     } catch (e) { root.innerHTML = ''; root.append(h('div', { class: 'muted' }, 'Erro: ' + e.message)); }
   }
 
-  return { init, render, login, logout, loadPlaylists, playlistTracks, createPlaylist, searchUri, findLocal, get playlists() { return playlists; }, on: (fn) => { listeners.add(fn); return () => listeners.delete(fn); }, get connected() { return !!tok; }, redirectUri };
+  return { init, render, importDialog, refreshArt, login, logout, loadPlaylists, playlistTracks, createPlaylist, searchUri, findLocal, get playlists() { return playlists; }, on: (fn) => { listeners.add(fn); return () => listeners.delete(fn); }, get connected() { return !!tok; }, redirectUri };
 })();

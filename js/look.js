@@ -33,39 +33,34 @@
     return x;
   }
 
-  const NEUTRA = { main: '#E9E6DD', accent: '#5F5E5A', dark: false };
+  const NEUTRA = { main: '#D9D9DE', accent: '#3A3A3C', dark: false };
 
-  // Calcula a paleta completa do app.
+  // Estilo Apple: fundo claro neutro, cartões brancos e texto quase preto.
+  // A cor das capas aparece nos botões, nos detalhes e num brilho suave atrás de tudo.
+  const BASE = { fundo: [245, 245, 247], vidro: [255, 255, 255], vidroF: [234, 234, 239], texto: [29, 29, 31], muted: [99, 99, 104], linha: [222, 222, 228], fundoForte: [255, 255, 255] };
   function palette(F, Bk) {
-    const dark = !!F.dark;
-    const fm = rgb(F.main);
-    let fundo = dark ? toLum(fm, 0.035, -1) : (L(fm) < 0.3 ? toLum(fm, 0.3, 1) : fm);
-    // superfícies: vidro branco (tema claro) ou escuro (tema escuro) por cima do fundo
-    const vidro = dark ? mix(fundo, BLACK, 0.25) : mix(fundo, WHITE, 0.45);
-    const vidroF = dark ? mix(fundo, BLACK, 0.45) : mix(fundo, WHITE, 0.7);
-    const surfaces = [fundo, vidro, vidroF];
-    const texto = ensure(dark ? mix(fm, WHITE, 0.88) : mix(fm, BLACK, 0.85), surfaces, 4.5);
-    const muted = ensure(mix(texto, fundo, 0.32), surfaces, 4.5);
-    // botões: cor da outra música; com uma música só, um tom mais escuro (ou claro) da mesma capa
-    let botao;
-    if (Bk) {
-      const cands = [rgb(Bk.accent), rgb(Bk.main)];
-      botao = cands.sort((a, b) => contrast(b, fundo) - contrast(a, fundo))[0];
-    } else botao = dark ? toLum(rgb(F.accent), 0.45, 1) : toLum(rgb(F.accent), 0.12, -1);
-    botao = ensure(botao, [fundo, vidroF], 3);
-    const botaoTexto = ensure(L(botao) > 0.25 ? mix(botao, BLACK, 0.85) : mix(botao, WHITE, 0.9), [botao], 4.5);
-    return { dark, fundo, vidro, vidroF, texto, muted, botao, botaoTexto, linha: mix(fundo, texto, 0.16), fundoForte: mix(fundo, dark ? BLACK : WHITE, dark ? 0.3 : 0.6) };
+    const surfaces = [BASE.fundo, BASE.vidro, BASE.vidroF];
+    // botões: cor da outra música (ou um tom mais escuro da mesma capa, com uma só)
+    const src = Bk || F;
+    const cands = [rgb(src.accent), rgb(src.main)];
+    let botao = cands.sort((a, b) => contrast(b, BASE.vidro) - contrast(a, BASE.vidro))[0];
+    if (!Bk) botao = toLum(rgb(F.accent), 0.14, -1);
+    botao = ensure(botao, [BASE.vidro], 4.5); // texto branco em cima do botão e botão visível no branco
+    const botaoTexto = ensure(WHITE, [botao], 4.5);
+    // brilho de fundo: as cores principais das duas capas, bem suaves
+    const glowA = rgb(F.main), glowB = Bk ? rgb(Bk.main) : rgb(F.accent);
+    return { dark: false, ...BASE, texto: ensure(BASE.texto, surfaces, 4.5), muted: ensure(BASE.muted, surfaces, 4.5), botao, botaoTexto, glowA, glowB };
   }
   function deckColor(d, pal) {
     const col = d.track ? C.colors(d.track.rec || d.track) : null;
     const base = col ? rgb(col.accent) : pal.botao;
-    const c = ensure(base, [pal.fundo, pal.vidroF], 3);
+    const c = ensure(base, [BASE.vidro, BASE.vidroF], 3);
     return { c, t: ensure(L(c) > 0.25 ? BLACK : WHITE, [c], 4.5) };
   }
 
   // =================== animação das cores (~1 s) ===================
-  const KEYS = ['fundo', 'vidro', 'vidroF', 'texto', 'muted', 'botao', 'botaoTexto', 'linha', 'fundoForte', 'a', 'aT', 'b', 'bT'];
-  const CSSVAR = { fundo: '--fundo', vidro: '--vidro', vidroF: '--vidro-forte', texto: '--texto', muted: '--muted', botao: '--botao', botaoTexto: '--botao-texto', linha: '--linha', fundoForte: '--fundo-forte', a: '--a', aT: '--a-texto', b: '--b', bT: '--b-texto' };
+  const KEYS = ['fundo', 'vidro', 'vidroF', 'texto', 'muted', 'botao', 'botaoTexto', 'linha', 'fundoForte', 'a', 'aT', 'b', 'bT', 'glowA', 'glowB'];
+  const CSSVAR = { fundo: '--fundo', vidro: '--vidro', vidroF: '--vidro-forte', texto: '--texto', muted: '--muted', botao: '--botao', botaoTexto: '--botao-texto', linha: '--linha', fundoForte: '--fundo-forte', a: '--a', aT: '--a-texto', b: '--b', bT: '--b-texto', glowA: '--glow-a', glowB: '--glow-b' };
   let cur = null, from = null, target = null, t0 = 0, darkNow = false;
   const theme = { version: 0, get: () => cur, css: (k) => (cur ? `rgb(${cur[k].map(Math.round).join(',')})` : '#888'), rgba: (k, a) => (cur ? `rgba(${cur[k].map(Math.round).join(',')},${a})` : `rgba(128,128,128,${a})`) };
   DJ.theme = theme;
@@ -182,6 +177,7 @@
         h('button', { class: 'btn primary big', onclick: () => abrir('library') }, 'Adicionar músicas')));
       return;
     }
+    home.append(h("h1", { class: "home-title" }, "Suas músicas"));
     const grade = h('div', { class: 'cover-grid' });
     tracks.forEach((t, i) => {
       const c = cardColors(t);

@@ -512,26 +512,31 @@ DJ.ui = (() => {
   }
 
   // ---------- Lista de músicas ----------
+  // Linha de música: capa, nome, informações curtas e "Tocar". O resto fica no menu "...".
   function trackRow(tr, { compact, ref } = {}) {
     const a = tr.analysis;
     const ki = keyInfo(a?.key);
     const m = ref ? DJ.library.match(tr, ref) : null;
-    const status = tr.analyzing ? 'analisando…' : tr.error ? 'erro' : a ? '' : 'não analisada';
+    const status = tr.analyzing ? 'analisando...' : tr.error ? 'não abriu' : a ? '' : 'na fila';
+    const meta = [tr.artist || (tr.source === 'demo' ? 'Demonstração' : ''), a ? `${Math.round(a.bpm)} BPM` : '', ki ? ki.camelot : '', a ? fmtTime(a.duration) : '', tr.source === 'preview' ? 'prévia 30 s' : '', status].filter(Boolean).join(' · ');
+    const play = async () => {
+      const A = E.deck('A'), B = E.deck('B');
+      const deck = !A.track ? 'A' : !B.track ? 'B' : (A.playing && !B.playing ? 'B' : (B.playing && !A.playing ? 'A' : 'B'));
+      await loadToDeck(deck, tr);
+      if (!A.playing && !B.playing) E.deck(deck).play();
+    };
+    const menu = h('details', { class: 'row-menu' }, h('summary', { class: 'btn ghost small', title: 'Mais' }, '...'),
+      h('div', { class: 'row-menu-body' },
+        h('button', { class: 'btn small', onclick: () => loadToDeck('A', tr) }, 'Tocar no lado A'),
+        h('button', { class: 'btn small', onclick: () => loadToDeck('B', tr) }, 'Tocar no lado B'),
+        h('button', { class: 'btn small', onclick: () => { DJ.automix.enqueue(tr.id); toast(`Na fila: ${tr.title}`); } }, 'Pôr na fila do Auto DJ'),
+        compact ? null : h('button', { class: 'btn small', onclick: () => { if (confirm(`Remover "${tr.title}" do app? (o arquivo original não é apagado)`)) DJ.library.remove(tr); } }, 'Remover do app')));
     const row = h('div', { class: 'tr-row', draggable: 'true' },
-      h('div', { class: 'tr-load' },
-        h('button', { class: 'btn small deckA', title: 'Tocar no deck A', onclick: () => loadToDeck('A', tr) }, '▶︎A'),
-        h('button', { class: 'btn small deckB', title: 'Tocar no deck B', onclick: () => loadToDeck('B', tr) }, '▶︎B')),
-      h('div', { class: 'tr-name' }, h('div', { class: 'tr-title' }, tr.title), h('div', { class: 'tr-artist' }, tr.artist || (tr.source === 'demo' ? 'Demonstração' : ''))),
-      h('div', { class: 'tr-bpm' }, a ? a.bpm.toFixed(1) : '—'),
-      h('div', { class: 'tr-key' }, ki ? h('span', { class: 'key-chip', style: `--hue:${ki.num * 30}`, title: ki.namePt }, ki.camelot) : '—'),
-      h('div', { class: 'tr-dur' }, a ? fmtTime(a.duration) : ''),
-      ref ? h('div', { class: 'tr-match', title: m ? `BPM ${m.bpmDiff < 0.02 ? 'muito próximo' : 'diferença ' + Math.round(m.bpmDiff * 100) + '%'} · tom ${['perfeito', 'combina', 'arriscado', 'não combina'][m.keyCompat] || '?'}` : '' },
-        m ? h('div', { class: 'match-bar' }, h('i', { style: `width:${m.score}%` })) : '') : null,
-      h('div', { class: 'tr-act' },
-        h('button', { class: 'btn small ghost', title: 'Adicionar à fila do Auto DJ', onclick: () => { DJ.automix.enqueue(tr.id); toast(`Na fila: ${tr.title}`); } }, '+Fila'),
-        compact ? null : h('button', { class: 'btn small ghost', title: 'Remover da biblioteca', onclick: () => { if (confirm(`Remover "${tr.title}" da biblioteca do app? (o arquivo original não é apagado)`)) DJ.library.remove(tr); } }, 'Apagar')),
-      status ? h('div', { class: 'tr-status' }, status) : null,
-    );
+      h('img', { class: 'tr-art', src: DJ.covers ? DJ.covers.url(tr) : '', alt: '', loading: 'lazy' }),
+      h('div', { class: 'tr-name' }, h('div', { class: 'tr-title' }, tr.title), h('div', { class: 'tr-artist' }, meta)),
+      ref && m ? h('div', { class: 'tr-match', title: 'Quanto combina com o que está tocando (BPM e tom)' }, h('div', { class: 'match-bar' }, h('i', { style: `width:${m.score}%` }))) : h('div'),
+      h('button', { class: 'btn small primary', onclick: play }, 'Tocar'),
+      menu);
     row.addEventListener('dragstart', (e) => e.dataTransfer.setData('text/track-id', tr.id));
     return row;
   }
@@ -554,9 +559,8 @@ DJ.ui = (() => {
     const filt = (q) => (t) => !q || `${t.title} ${t.artist}`.toLowerCase().includes(q);
     const libEl = $('#lib-list');
     libEl.innerHTML = '';
-    if (!lib.length) libEl.append(h('div', { class: 'empty' }, 'Nenhuma música ainda. Adicione arquivos, abra uma pasta ou use as músicas de demonstração.'));
+    if (!lib.length) libEl.append(h('div', { class: 'empty' }, 'Nenhuma música ainda. Importe uma playlist do Spotify, adicione músicas ou escolha uma pasta.'));
     else {
-      libEl.append(h('div', { class: 'tr-row head' }, h('div'), h('div', {}, 'Música'), h('div', {}, 'BPM'), h('div', {}, 'Tom'), h('div', {}, 'Duração'), ref ? h('div', {}, 'Combina') : null, h('div')));
       lib.filter(filt(qLib)).forEach((t) => libEl.append(trackRow(t, { ref })));
     }
     const mini = $('#mini-list');

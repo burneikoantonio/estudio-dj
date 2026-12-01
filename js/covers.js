@@ -4,6 +4,7 @@ window.DJ = window.DJ || {};
 
 DJ.covers = (() => {
   const urlCache = new Map();
+  const blobUrls = new WeakMap();
   const pending = new Map();
   const listeners = new Set();
   const emit = (id) => listeners.forEach((fn) => fn(id));
@@ -193,6 +194,7 @@ DJ.covers = (() => {
   // ---------------- API ----------------
   async function fileOf(tr) {
     if (tr.source === 'blob') return tr.blob;
+    if (tr.source === 'preview') return null;
     if (tr.source === 'folder' && !DJ.library.folderNeedsPermission) return tr.handle.getFile();
     return null;
   }
@@ -204,7 +206,10 @@ DJ.covers = (() => {
     if (pending.has(tr.id)) return pending.get(tr.id);
     const p = (async () => {
       let blob = null;
-      try { const f = await fileOf(tr); if (f) blob = await readFromFile(f); } catch (e) { blob = null; }
+      // 1º a capa oficial do Spotify (a da sua playlist); 2º a que vem no arquivo; 3º a do iTunes; senão, gerada
+      if (tr.spotifyArt) { try { const r = await fetch(tr.spotifyArt); if (r.ok) blob = await r.blob(); } catch (e) { blob = null; } }
+      if (!blob) { try { const f = await fileOf(tr); if (f) blob = await readFromFile(f); } catch (e) { blob = null; } }
+      if (!blob && tr.art) { try { const r = await fetch(tr.art); if (r.ok) blob = await r.blob(); } catch (e) { blob = null; } }
       if (blob) {
         try { tr.colors = await colorsFromImage(blob); tr.cover = blob; } catch (e) { blob = null; }
       }
@@ -221,8 +226,8 @@ DJ.covers = (() => {
   function url(tr) {
     if (!tr) return '';
     if (tr.cover instanceof Blob) {
-      if (!urlCache.has(tr.id)) urlCache.set(tr.id, URL.createObjectURL(tr.cover));
-      return urlCache.get(tr.id);
+      if (!blobUrls.has(tr.cover)) blobUrls.set(tr.cover, URL.createObjectURL(tr.cover));
+      return blobUrls.get(tr.cover);
     }
     return generatedURL(tr);
   }

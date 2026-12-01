@@ -114,11 +114,43 @@ DJ.library = (() => {
     emit();
   }
 
+  // Música das suas playlists sem arquivo: usa a prévia de 30 s (iTunes). Só para usar dentro do app.
+  async function addPreview(ref) {
+    const id = 'pv:' + ref.id;
+    let rec = tracks.find((t) => t.id === id);
+    if (!rec) {
+      rec = { id, name: `${ref.artist} - ${ref.name}`, title: ref.name, artist: ref.artist, source: 'preview', preview: ref.preview,
+        art: ref.art ? ref.art.replace('100x100bb', '600x600bb') : null, genre: ref.genre, addedAt: Date.now(), plays: 0 };
+      tracks.push(rec);
+    }
+    if (ref.playlists) rec.playlists = [...new Set([...(rec.playlists || []), ...ref.playlists])];
+    if (ref.spotifyUri) rec.spotify = { uri: ref.spotifyUri };
+    if (ref.spotifyArt && rec.spotifyArt !== ref.spotifyArt) { rec.spotifyArt = ref.spotifyArt; rec.coverChecked = false; delete rec.cover; }
+    await putTrack(rec);
+    emit();
+    return rec;
+  }
+  // Capa oficial do Spotify (a mesma da sua playlist) para qualquer música do app.
+  async function setSpotifyArt(id, art, uri) {
+    const rec = tracks.find((t) => t.id === id);
+    if (!rec || !art) return;
+    if (uri) rec.spotify = { ...(rec.spotify || {}), uri };
+    if (rec.spotifyArt === art) return;
+    rec.spotifyArt = art; rec.coverChecked = false; delete rec.cover;
+    await putTrack(rec);
+    emit();
+  }
+  const isPreview = (idOrTrack) => { const t = typeof idOrTrack === 'string' ? tracks.find((x) => x.id === idOrTrack) : idOrTrack; return t?.source === 'preview'; };
+
   async function getBuffer(tr) {
     if (bufferCache.has(tr.id)) return bufferCache.get(tr.id);
     let buffer;
     if (tr.source === 'demo') buffer = await DJ.synth.demoTrack(tr.demo);
-    else {
+    else if (tr.source === 'preview') {
+      const r = await fetch(tr.preview);
+      if (!r.ok) throw new Error('Não consegui baixar a prévia dessa música agora.');
+      buffer = await DJ.engine.decode(await r.arrayBuffer());
+    } else {
       let file = tr.blob;
       if (tr.source === 'folder') {
         if (folderNeedsPermission) throw new Error('Clique em "Reconectar pasta" na Biblioteca para liberar o acesso.');
@@ -191,7 +223,7 @@ DJ.library = (() => {
   }
 
   return {
-    init, on, addFiles, openFolder, reconnectFolder, addDemoTracks, prepare, getBuffer, analyzeAll, analyzeTrack, save, remove, match, suggest,
+    init, on, addFiles, addPreview, setSpotifyArt, isPreview, openFolder, reconnectFolder, addDemoTracks, prepare, getBuffer, analyzeAll, analyzeTrack, save, remove, match, suggest,
     get tracks() { return tracks; },
     get hasFolder() { return !!dirHandle; },
     get folderNeedsPermission() { return folderNeedsPermission; },
