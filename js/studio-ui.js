@@ -274,6 +274,8 @@ DJ.studioUI = (() => {
 
   // =================== editor ===================
   function open(p) {
+    if (p.cover && !p.cover.lyrics) p.cover.lyricsTried = false;
+    if (p.cover) { p.cover.rate = p.cover.rate || 1; p.cover.offset = p.cover.offset || 0; if (!p.cover.durSec) { const t0 = DJ.library.byId(p.cover.trackId); p.cover.durSec = t0?.durationMs ? t0.durationMs / 1000 : 0; } }
     stopPlay();
     proj = p; selSection = -1; sel = null; dirty = false;
     DJ.app.showView('remix', true);
@@ -310,6 +312,7 @@ DJ.studioUI = (() => {
       h('span', { class: 'lbl sep' }, 'Zoom'),
       (() => { const z = h('input', { type: 'range', min: 4, max: 40, value: pxPerBeat }); z.addEventListener('input', () => { pxPerBeat = +z.value; drawTimeline(); }); return z; })());
 
+    if (p.cover && !kara.edit) { r.append(head, coverPanel()); return; }
     r.append(head, p.cover ? coverPanel() : null, sectionsPanel(), addBar, h('div', { id: 'st-timeline', class: 'st-timeline' }), clipPanel());
     drawTimeline();
     void total;
@@ -707,7 +710,7 @@ DJ.studioUI = (() => {
       const p = S.newProject({ name: `Minha versão de ${tr.title} (${baseName})`, bpm: fit.bpm, key: a.key || ST.S[styleId].key, styleId });
       p.genre = base ? "Minhas versões" : ST.S[styleId].name;
       p.sourceTracks = [];
-      p.cover = { trackId: tr.id, title: tr.title, artist: tr.artist, done: {} };
+      p.cover = { trackId: tr.id, title: tr.title, artist: tr.artist, durSec, rate: fit.bpm / (a.bpm * (fit.factor || 1)), offset: 0, autotune: "leve", done: {} };
       p.sections = coverSections(totalBars);
       const pat = base ? { ...JSON.parse(JSON.stringify(base)), bpm: fit.bpm, key: { ...p.key } } : DJ.seq.generateIdea(styleId, { key: p.key, bpm: fit.bpm, seed: Date.now() });
       if (!pat.melody) pat.melody = { inst: "keys", vol: 0.4, notes: Array(64).fill(null), mute: true };
@@ -770,40 +773,134 @@ DJ.studioUI = (() => {
     markDirty(); await S.save(proj); render();
   }
 
+  // =================== Karaokê: a letra passa na tela e você grava por cima ===================
+  // A letra vem na hora de um banco de letras aberto (LRCLIB) e fica guardada só no seu app.
+  const cleanTitle = (s) => (s || '').replace(/\s*[(\[].*?[)\]]/g, '').trim();
+  async function fetchLyrics(c) {
+    const q = new URLSearchParams({ track_name: cleanTitle(c.title), artist_name: c.artist || '' });
+    const r = await fetch(`https://lrclib.net/api/search?${q}`);
+    const list = await r.json();
+    if (!Array.isArray(list) || !list.length) return null;
+    const dur = c.durSec || 0;
+    const best = list.filter((x) => x.syncedLyrics).sort((a, b) => Math.abs(a.duration - dur) - Math.abs(b.duration - dur))[0] || list[0];
+    if (best.syncedLyrics) {
+      const lines = [];
+      for (const ln of best.syncedLyrics.split('\n')) {
+        const m = ln.match(/^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/);
+        if (m) lines.push({ t: +m[1] * 60 + +m[2], text: m[3] });
+      }
+      return { synced: true, lines };
+    }
+    return { synced: false, lines: (best.plainLyrics || '').split('\n').filter(Boolean).map((text) => ({ t: null, text })) };
+  }
+
+  let kara = { raf: 0, rec: false, manual: 0 };
+  function lyricIndex(c, sec) {
+    const L = c.lyrics?.lines || [];
+    let i = -1;
+    for (let k = 0; k < L.length; k++) { if (L[k].t == null) break; if (L[k].t / c.rate + (c.offset || 0) <= sec) i = k; else break; }
+    return i;
+  }
+  function drawLyrics() {
+    const c = proj?.cover, box = $('#kara-lines');
+    if (!c || !box) return;
+    const L = c.lyrics?.lines || [];
+    const sec = S.player.position() * S.beatSec(proj);
+    const i = c.lyrics?.synced ? lyricIndex(c, sec) : kara.manual;
+    if (box.dataset.i === String(i)) return;
+    box.dataset.i = String(i);
+    box.innerHTML = '';
+    const show = (k, cls) => { if (k >= 0 && k < L.length) box.append(h('div', { class: `kl ${cls}` }, L[k].text || '♪')); else box.append(h('div', { class: `kl ${cls}` }, '')); };
+    if (i < 0) { const first = L.find((x) => x.t != null); const wait = first ? Math.max(0, first.t / c.rate + (c.offset || 0) - sec) : 0; box.append(h('div', { class: 'kl cur' }, S.player.playing && wait > 0 ? `Prepare-se... ${Math.ceil(wait)}` : 'Aperte Ensaiar ou Gravar'), h('div', { class: 'kl next' }, L[0]?.text || '')); return; }
+    show(i - 1, 'prev'); show(i, 'cur'); show(i + 1, 'next'); show(i + 2, 'next2');
+  }
+  function karaLoop() { cancelAnimationFrame(kara.raf); const f = () => { drawLyrics(); updatePlayhead(); if (S.player.playing) kara.raf = requestAnimationFrame(f); }; f(); }
+
+  async function karaPlay() { await playFrom(0); karaLoop(); }
+  async function karaRecord(btn, status) {
+    const c = proj.cover;
+    if (!kara.rec) {
+      try { await DJ.recorder.start(); } catch (e) { status.textContent = 'Não consegui usar o microfone: ' + e.message; return; }
+      kara.rec = true; btn.textContent = 'Parar'; btn.classList.add('on');
+      status.textContent = 'Gravando... cante seguindo a letra. Use fone de ouvido.';
+      await playFrom(0); karaLoop();
+      S.player.onEnd = () => { if (kara.rec) karaRecord(btn, status); };
+      return;
+    }
+    kara.rec = false; btn.textContent = 'Gravar'; btn.classList.remove('on');
+    stopPlay();
+    status.textContent = 'Deixando sua voz bonita (limpeza + autotune)...';
+    try {
+      let voz = await DJ.recorder.stop();
+      voz = await DJ.app.processVoice(voz, { clean: true, autotune: c.autotune || 'leve', key: proj.key, bpm: proj.bpm });
+      const id = await DJ.sources.add(voz, { name: 'Minha voz', kind: 'voice' });
+      const t = proj.tracks.find((x) => x.name === 'Sua voz') || S.addTrack(proj, { name: 'Sua voz', kind: 'voice' });
+      t.clips = [];
+      S.addClip(t, { src: id, start: 0, offset: 0, len: Math.ceil(voz.duration / S.beatSec(proj)), name: 'Minha voz' });
+      c.done.gravou = true;
+      markDirty(); await S.save(proj);
+      status.textContent = 'Pronto! Clique em "Ouvir minha versão". Se gostou, poste.';
+      render();
+    } catch (e) { status.textContent = 'Erro: ' + e.message; }
+  }
+
+  // Renderiza sem a faixa-guia (a música original não vai junto) e manda para postar ou baixar.
+  async function karaPost(status) {
+    const c = proj.cover;
+    if (!c.done.gravou) { status.textContent = 'Grave sua voz primeiro.'; return; }
+    status.textContent = 'Preparando o arquivo...';
+    try {
+      const copy = JSON.parse(JSON.stringify(proj));
+      copy.tracks = copy.tracks.filter((t) => t.name !== 'Original (guia)');
+      const buf = await S.render(copy);
+      const blob = await DJ.exporter.encode(buf, 'mp3');
+      const name = `${DJ.exporter.safeName(`Minha versão de ${cleanTitle(c.title)}`)}.mp3`;
+      await DJ.myremixes.add({ name: `Minha versão de ${cleanTitle(c.title)}`, genre: 'Minhas versões', styleId: proj.styleId, projectId: proj.id, sourceTracks: [], blob, duration: buf.duration, format: 'mp3' });
+      const file = new File([blob], name, { type: 'audio/mpeg' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: `Minha versão de ${cleanTitle(c.title)}` }).catch(() => {});
+        status.textContent = 'Pronto! Também ficou guardada em Meus remixes.';
+      } else {
+        DJ.exporter.download(blob, name);
+        status.textContent = `Baixado: ${name} (pasta Downloads). Também ficou em Meus remixes.`;
+      }
+      DJ.taste.record('export', { styleId: proj.styleId, bpm: proj.bpm });
+    } catch (e) { status.textContent = 'Erro: ' + e.message; }
+  }
+
   function coverPanel() {
     const c = proj.cover;
-    const ki = keyInfo(proj.key);
-    const tr = DJ.library.byId(c.trackId);
-    const sec = (n) => proj.sections.find((s) => s.name === n) || proj.sections[0];
-    const mark = (k) => { c.done[k] = true; S.save(proj); };
-    const step = (n, k, title, text, ...btns) => h('li', { class: `tut-step ${c.done[k] ? 'ok' : ''}` },
-      h('div', { class: 'tut-n' }, c.done[k] ? '✓' : String(n)),
-      h('div', { class: 'tut-body' }, h('b', {}, title), h('p', { class: 'muted small' }, text), h('div', { class: 'row' }, ...btns)));
-    let audio = null;
-    const voiceClip = () => { const t = proj.tracks.find((x) => x.name === 'Sua voz'); return t && t.clips.length ? { t, c: t.clips[t.clips.length - 1] } : null; };
-    const letraUrl = `https://www.letras.mus.br/?q=${encodeURIComponent(`${c.title.replace(/\(.*?\)/g, "").trim()} ${c.artist}`)}`;
-    return h('div', { class: 'panel cover-tut' },
-      h('div', { class: 'tut-head' }, h('h3', {}, `Como cantar a sua versão de "${c.title}"`),
-        h('span', { class: 'muted small' }, `Tom: ${ki ? ki.namePt : '?'} · ${Math.round(proj.bpm)} BPM · ${proj.genre}`)),
-      h('ol', { class: 'tut' },
-        step(1, 'ouviu', 'Ouça a original', 'A prévia de 30 s da música original, para lembrar a melodia.',
-          h('button', { class: 'btn small', onclick: async (e) => { if (audio) { audio.pause(); audio = null; e.target.textContent = 'Ouvir a original'; return; } if (!tr) return; audio = new Audio(); const b = await DJ.library.getBuffer(tr); const c2 = DJ.engine.getCtx(); const s = c2.createBufferSource(); s.buffer = b; s.connect(c2.destination); s.start(); audio = { pause: () => s.stop() }; e.target.textContent = 'Parar'; mark('ouviu'); } }, 'Ouvir a original')),
-        step(2, 'letra', 'Pegue a letra', 'Abra a letra num site de letras e deixe aberta ao lado (ou no celular).',
-          h('a', { class: 'btn small', href: letraUrl, target: '_blank', rel: 'noopener', onclick: () => mark('letra') }, 'Abrir a letra')),
-        step(3, 'batida', 'Ouça a batida nova', 'Ouça uma vez inteira e perceba onde cada parte começa (as partes estão nomeadas acima da linha do tempo).',
-          h('button', { class: 'btn small', onclick: () => { playFrom(0); mark('batida'); } }, 'Tocar do começo')),
-        step(4, 'treino', 'Treine o refrão', 'O refrão fica tocando em repetição. Cante junto até ficar confortável. Para ouvir a original por cima, clique em "M" na faixa "Original (guia)".',
-          h('button', { class: 'btn small', onclick: () => { const s = sec('Refrão'); playFrom(s.start, { start: s.start, end: s.end }); mark('treino'); } }, 'Repetir o refrão')),
-        step(5, 'gravou', 'Grave a sua voz', 'Use fone de ouvido (para a batida não entrar no microfone). A batida começa 1 compasso antes: conte "1, 2, 3, 4" e entre cantando. Grave por partes; cada gravação vira um bloco na faixa "Sua voz".',
-          h('button', { class: 'btn small primary', onclick: () => recordFrom(sec('Verso 1').start, 'Verso 1') }, 'Gravar o verso'),
-          h('button', { class: 'btn small primary', onclick: () => recordFrom(sec('Refrão').start, 'Refrão') }, 'Gravar o refrão'),
-          h('button', { class: 'btn small', onclick: () => recordFrom(0, 'Música inteira') }, 'Gravar a música inteira')),
-        step(6, 'tratou', 'Deixe a voz bonita', `Limpeza e autotune leve no tom da música (${ki ? ki.namePt : ''}). Pode experimentar o autotune forte para o efeito de trap/funk.`,
-          h('button', { class: 'btn small', onclick: () => { const v = voiceClip(); if (!v) return toast('Grave sua voz primeiro (passo 5).'); mark('tratou'); processClip(v.t, v.c); } }, 'Tratar a minha voz')),
-        step(7, 'fim', 'Ouça e finalize', 'Ouça tudo, ajuste o volume das faixas e finalize. A versão fica em Meus remixes.',
-          h('button', { class: 'btn small', onclick: () => playFrom(0) }, 'Ouvir tudo'),
-          h('button', { class: 'btn small primary', onclick: () => { mark('fim'); finish(); } }, 'Finalizar'),
-          c.previewRemixId ? h('button', { class: 'btn small', onclick: async () => { const p2 = await S.load(c.previewRemixId); if (p2) open(p2); } }, 'Ver o remix da prévia (30 s)') : h('span', { class: 'muted small' }, 'Remix da prévia: preparando...'))));
+    const status = h('div', { class: 'kara-status muted' }, c.done.gravou ? 'Sua voz está gravada. Ouça, regrave ou poste.' : '');
+    const lines = h('div', { id: 'kara-lines', class: 'kara-lines' }, h('div', { class: 'kl cur' }, c.lyrics ? 'Aperte Ensaiar ou Gravar' : 'Buscando a letra...'));
+    const recBtn = h('button', { class: 'kara-rec' }, 'Gravar');
+    recBtn.onclick = () => karaRecord(recBtn, status);
+    const at = h('select', { title: 'Autotune na sua voz' }, ...[['leve', 'Autotune leve'], ['forte', 'Autotune forte'], ['off', 'Sem autotune']].map(([v, t]) => h('option', { value: v, selected: (c.autotune || 'leve') === v }, t)));
+    at.addEventListener('change', () => { c.autotune = at.value; S.save(proj); });
+    const off = (d) => h('button', { class: 'btn small ghost', title: d < 0 ? 'A letra está atrasada' : 'A letra está adiantada', onclick: () => { c.offset = Math.round(((c.offset || 0) + d) * 10) / 10; S.save(proj); $('#kara-off').textContent = `${c.offset > 0 ? '+' : ''}${c.offset.toFixed(1)} s`; delete $('#kara-lines').dataset.i; drawLyrics(); } }, d < 0 ? '−' : '+');
+    const panel = h('div', { class: 'panel kara' },
+      h('div', { class: 'kara-head' }, h('div', {}, h('h2', {}, cleanTitle(c.title)), h('div', { class: 'muted' }, `${c.artist} · na sua versão`))),
+      lines,
+      h('div', { class: 'kara-ctl' },
+        h('button', { class: 'btn', onclick: () => (S.player.playing && !kara.rec ? stopPlay() : karaPlay()) }, 'Ensaiar'),
+        recBtn,
+        h('button', { class: 'btn', disabled: !c.done.gravou, onclick: () => karaPlay() }, 'Ouvir minha versão'),
+        h('button', { class: 'btn primary', disabled: !c.done.gravou, onclick: () => karaPost(status) }, 'Postar')),
+      status,
+      h('div', { class: 'kara-opts muted small' }, at,
+        c.lyrics?.synced ? h('span', { class: 'kara-sync' }, 'Ajustar a letra ', off(-0.5), h('span', { id: 'kara-off' }, `${(c.offset || 0) > 0 ? '+' : ''}${(c.offset || 0).toFixed(1)} s`), off(0.5)) : null,
+        c.lyrics && !c.lyrics.synced ? h('button', { class: 'btn small', onclick: () => { kara.manual++; delete $('#kara-lines').dataset.i; drawLyrics(); } }, 'Próxima linha') : null,
+        h('button', { class: 'btn small ghost', onclick: () => { kara.edit = !kara.edit; render(); } }, kara.edit ? 'Esconder edição' : 'Editar a música (avançado)')));
+    if (!c.lyrics && !c.lyricsTried) {
+      c.lyricsTried = true;
+      fetchLyrics(c).then((ly) => {
+        c.lyrics = ly;
+        S.save(proj);
+        if (!ly) { const b = $('#kara-lines'); if (b) b.innerHTML = '<div class="kl cur">Não achei a letra dessa música. Cante de memória ou abra a letra no celular.</div>'; return; }
+        render();
+      }).catch(() => { const b = $('#kara-lines'); if (b) b.innerHTML = '<div class="kl cur">Não consegui buscar a letra agora.</div>'; });
+    }
+    setTimeout(drawLyrics, 0);
+    return panel;
   }
 
   function onKey(e) {

@@ -354,3 +354,23 @@ body[data-aba=create] .create-sub { display: flex; }
 .tut-body b { display: block; margin-bottom: 2px; }
 .tut-body p { margin: 0 0 8px; }
 a.btn { text-decoration: none; }
+
+/* ---------- Karaokê ---------- */
+.kara { margin-top: 12px; text-align: center; padding: 22px 20px; }
+.kara-head h2 { margin: 0; font-size: 26px; }
+.kara-lines { min-height: 230px; display: flex; flex-direction: column; justify-content: center; gap: 10px; margin: 18px 0; padding: 10px; }
+.kl { transition: all .3s ease; line-height: 1.25; }
+.kl.prev { font-size: 18px; color: var(--muted); opacity: .55; }
+.kl.cur { font-size: 32px; font-weight: 700; color: var(--texto); animation: subir .35s ease; }
+.kl.next { font-size: 20px; color: var(--muted); }
+.kl.next2 { font-size: 17px; color: var(--muted); opacity: .6; }
+@keyframes subir { from { opacity: .3; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.kara-ctl { display: flex; gap: 12px; justify-content: center; align-items: center; flex-wrap: wrap; }
+.kara-ctl .btn { padding: 12px 20px; font-size: 15px; }
+.kara-rec { width: 84px; height: 84px; border-radius: 50%; border: 0; cursor: pointer; font-weight: 700; font-size: 15px; background: var(--botao); color: var(--botao-texto); box-shadow: 0 10px 30px color-mix(in srgb, var(--botao) 40%, transparent); transition: transform .15s ease; }
+.kara-rec:active { transform: scale(.94); }
+.kara-rec.on { background: var(--texto); color: var(--fundo); animation: pulse 1.2s infinite; }
+.kara-status { min-height: 20px; margin-top: 12px; }
+.kara-opts { display: flex; gap: 12px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+.kara-sync { display: inline-flex; align-items: center; gap: 6px; }
+@media (max-width: 700px) { .kl.cur { font-size: 24px; } .kl.next { font-size: 17px; } .kara-lines { min-height: 200px; } }
