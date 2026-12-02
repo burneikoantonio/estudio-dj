@@ -89,6 +89,7 @@ DJ.beatmaker = (() => {
 
     if (!advanced) {
       // modo simples: só a grade. Clique num quadradinho para ligar/desligar; no nome, para silenciar.
+      root.append(instrumentPanel());
       const grid = h('div', { class: 'bm-grid bm-simple' });
       grid.append(h('div', { class: 'bm-row head' }, h('div', { class: 'bm-name' }),
         h('div', { class: 'bm-steps' }, ...Array.from({ length: 16 }, (_, i) => h('div', { class: `bm-num ${i % 4 === 0 ? 'beat' : ''}` }, i % 4 === 0 ? String(i / 4 + 1) : '')))));
@@ -147,6 +148,42 @@ DJ.beatmaker = (() => {
     root.append(sec("melody", "Melodia", melodyRoll()), sec("pads", "Pads ao vivo, vocal chops e sua voz", padsPanel()));
 
     highlight(curStep);
+  }
+
+  // ---------- Instrumentos: ligar, desligar, trocar e adicionar ----------
+  const PERC = {
+    pandeiro: 'XoxoXoxoXoxoXoxo', shaker: 'xoxoxoxoxoxoxoxo', triangle: 'oxoXoxoXoxoXoxoX', rbloco: 'x.xx.x.x.xx.x.x.',
+    ragogo: 'x.x...x.x.x...x.', rtom1: '..x..x....x..x..', rtom2: 'x.....x.....x...', clap: '....X.......X...', rsurdo: '........X.......', rhat: 'x.x.x.x.x.x.x.x.',
+  };
+  const HARM = ['violao', 'violaoaco', 'sanfonar', 'pianor', 'teclado', 'orgao', 'cordas'];
+  const SOLO = ['sanfonar', 'violao', 'pianor', 'teclado', 'sax', 'metaisr', 'gaita', 'cordas'];
+  function instrumentPanel() {
+    const nm = (id) => INS.I[id]?.name || id;
+    const chip = (label, on, toggle, remove) => h('span', { class: `inst-chip ${on ? 'on' : ''}` },
+      h('button', { class: 'inst-tog', title: on ? 'Desligar' : 'Ligar', onclick: toggle }, label),
+      remove ? h('button', { class: 'inst-x', title: 'Tirar', onclick: remove }, '×') : null);
+    const chips = [];
+    p.drums.forEach((r, i) => chips.push(chip(r.inst.startsWith('sample:') ? 'Sample' : nm(r.inst), !r.mute, () => { r.mute = !r.mute; render(); }, () => { p.drums.splice(i, 1); render(); })));
+    if (p.bass) chips.push(chip(`Baixo (${nm(p.bass.inst)})`, !p.bass.mute, () => { p.bass.mute = !p.bass.mute; render(); }));
+    const harm = h('select', {}, h('option', { value: '' }, 'Harmonia: nenhuma'), ...HARM.map((id) => h('option', { value: id, selected: p.chords && !p.chords.mute && p.chords.inst === id }, `Harmonia: ${nm(id)}`)));
+    harm.addEventListener('change', () => {
+      if (!harm.value) { if (p.chords) p.chords.mute = true; }
+      else { p.chords = p.chords || { vol: 0.45, prog: [0, 4, 5, 3], steps: 'x.....x.x.....x.' }; p.chords.inst = harm.value; p.chords.mute = false; p.chords.vol = 0.45; }
+      render();
+    });
+    const solo = h('select', {}, h('option', { value: '' }, 'Solo: nenhum'), ...SOLO.map((id) => h('option', { value: id, selected: p.melody && !p.melody.mute && p.melody.notes?.some(Boolean) && p.melody.inst === id }, `Solo: ${nm(id)}`)));
+    solo.addEventListener('change', () => {
+      if (!solo.value) { if (p.melody) p.melody.mute = true; }
+      else {
+        p.melody = p.melody || { vol: 0.5, notes: Array(64).fill(null) };
+        if (!p.melody.notes?.some(Boolean)) { const idea = SEQ.generateIdea(p.styleId, { key: p.key, bpm: p.bpm }); p.melody.notes = idea.melody.notes; }
+        p.melody.inst = solo.value; p.melody.mute = false; p.melody.vol = 0.5;
+      }
+      render();
+    });
+    const add = h('select', {}, h('option', { value: '' }, '+ Percussão'), ...Object.keys(PERC).map((id) => h('option', { value: id }, nm(id))));
+    add.addEventListener('change', () => { if (!add.value) return; p.drums.push({ inst: add.value, vol: 0.6, steps: PERC[add.value] }); render(); });
+    return h('div', { class: 'inst-panel' }, h('div', { class: 'inst-chips' }, ...chips), h('div', { class: 'inst-sel' }, harm, solo, add));
   }
 
   function cell(on, ch, onclick, extra = '') {

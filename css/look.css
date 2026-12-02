@@ -374,3 +374,14 @@ a.btn { text-decoration: none; }
 .kara-opts { display: flex; gap: 12px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 14px; }
 .kara-sync { display: inline-flex; align-items: center; gap: 6px; }
 @media (max-width: 700px) { .kl.cur { font-size: 24px; } .kl.next { font-size: 17px; } .kara-lines { min-height: 200px; } }
+
+/* ---------- Instrumentos do beat ---------- */
+.inst-panel { display: flex; flex-direction: column; gap: 10px; margin: 0 0 12px; }
+.inst-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.inst-chip { display: inline-flex; align-items: center; border-radius: 999px; background: var(--vidro-forte); overflow: hidden; }
+.inst-chip.on { background: var(--botao); color: var(--botao-texto); }
+.inst-tog { border: 0; background: transparent; color: inherit; padding: 8px 14px; font-size: 14px; font-weight: 500; cursor: pointer; }
+.inst-chip:not(.on) .inst-tog { text-decoration: line-through; color: var(--muted); }
+.inst-x { border: 0; background: transparent; color: inherit; padding: 8px 12px 8px 2px; cursor: pointer; opacity: .6; font-size: 16px; }
+.inst-x:hover { opacity: 1; }
+.inst-sel { display: flex; gap: 8px; flex-wrap: wrap; }

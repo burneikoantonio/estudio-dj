@@ -180,6 +180,25 @@ DJ.styles = (() => {
     },
   };
 
+  // Instrumentos gravados de verdade (js/bank.js) nos estilos naturais. Funk, trap, drill e reggaeton seguem eletrônicos.
+  const REAL = {
+    pagode: { surdo: "rsurdo", tanta: "rtanta", tamborim: "rbloco", abass: "baixoac", guitar: "violao" },
+    sertanejo: { akick: "rkick", asnare: "rsnare", ahat: "rhat", abass: "baixoel", guitar: "violaoaco", piano: "pianor" },
+    forro: { zabumba: "rzabumba", abass: "baixoac", sanfona: "sanfonar" },
+    piseiro: { kick: "rkick", bass: "baixoel", keys: "teclado", lead: "sanfonar" },
+    batidao: { akick: "rkick", abass: "baixoel", keys: "teclado" },
+    hiphop: { kick2: "rkick", asnare: "rsnare", ahat: "rhat", bass: "baixoac", keys: "teclado" },
+    rnb: { kick: "rkick", hat: "rhat", k808: "baixoel", keys: "teclado" },
+  };
+  for (const [id, map] of Object.entries(REAL)) {
+    const s = S[id]; if (!s) continue;
+    s.drums.forEach((d) => { if (map[d.inst]) d.inst = map[d.inst]; });
+    if (s.bass && map[s.bass.inst]) s.bass.inst = map[s.bass.inst];
+    if (s.chords && map[s.chords.inst]) s.chords.inst = map[s.chords.inst];
+    if (map[s.lead]) s.lead = map[s.lead];
+    s.real = true;
+  }
+
   const FAMILIES = ['Brasileiros', 'Urbanos'];
   const MINOR = [0, 2, 3, 5, 7, 8, 10], MAJOR = [0, 2, 4, 5, 7, 9, 11];
   const scaleOf = (minor) => (minor ? MINOR : MAJOR);

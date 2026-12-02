@@ -98,16 +98,16 @@ DJ.groove = (() => {
 
   // Conjuntos de instrumentos: acústico (banda de verdade), batidão (paredão) e eletrônico.
   const KITS = {
-    acustico: { name: 'Banda (acústico)', kick: 'akick', snare: 'asnare', hat: 'ahat', extra: 'shaker', bass: 'abass', chords: 'guitar' },
-    batidao: { name: 'Batidão / paredão', kick: 'akick', snare: 'clap', hat: 'shaker', extra: 'tamborim', bass: 'abass', chords: 'keys' },
+    acustico: { name: 'Banda (instrumentos gravados)', kick: 'rkick', snare: 'rsnare', hat: 'rhat', extra: 'shaker', bass: 'baixoel', chords: 'violao' },
+    batidao: { name: 'Batidão / paredão', kick: 'rkick', snare: 'clap', hat: 'shaker', extra: 'tamborim', bass: 'baixoel', chords: 'teclado' },
     eletronico: { name: 'Eletrônico', kick: 'kick', snare: 'snare', hat: 'hat', extra: null, bass: 'bass', chords: 'pad' },
   };
 
   // Troca os instrumentos de qualquer batida por um conjunto (Banda, Batidão, Eletrônico), mantendo o desenho.
   const ROLE = {
-    kick: ['kick', 'kick2', 'akick', 'zabumba', 'surdo', 'k808'],
-    snare: ['snare', 'asnare', 'clap', 'snap', 'rim'],
-    hat: ['hat', 'ahat', 'hatO', 'shaker', 'pandeiro', 'triangle'],
+    kick: ['kick', 'kick2', 'akick', 'rkick', 'zabumba', 'surdo', 'k808'],
+    snare: ['snare', 'asnare', 'rsnare', 'clap', 'snap', 'rim'],
+    hat: ['hat', 'ahat', 'rhat', 'hatO', 'shaker', 'pandeiro', 'triangle'],
   };
   function applyKit(p, kit) {
     const K = KITS[kit];
@@ -117,11 +117,11 @@ DJ.groove = (() => {
       if (row.inst.startsWith('sample:')) continue;
       if (ROLE.kick.includes(row.inst) && row.inst !== 'zabumba' && row.inst !== 'surdo') row.inst = K.kick;
       else if (ROLE.snare.includes(row.inst)) row.inst = K.snare;
-      else if (['hat', 'ahat', 'shaker'].includes(row.inst)) row.inst = K.hat;
+      else if (['hat', 'ahat', 'rhat', 'shaker'].includes(row.inst)) row.inst = K.hat;
     }
     if (q.bass) q.bass.inst = K.bass;
     if (q.chords) q.chords.inst = K.chords;
-    if (q.melody && !q.melody.inst?.startsWith('sample:')) q.melody.inst = kit === 'eletronico' ? 'lead' : kit === 'batidao' ? 'keys' : 'piano';
+    if (q.melody && !q.melody.inst?.startsWith('sample:')) q.melody.inst = kit === 'eletronico' ? 'lead' : kit === 'batidao' ? 'teclado' : 'pianor';
     q.humanize = kit !== 'eletronico';
     q.kit = kit;
     return q;

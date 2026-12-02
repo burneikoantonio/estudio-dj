@@ -54,3 +54,10 @@ Funciona no navegador e pode ser **instalado no Windows** como um programa.
 - Publicar: `./publicar.sh "o que mudou"` (usa a ferramenta do GitHub em `.ferramentas/`)
 - Separação por IA: [demucs-web](https://github.com/timcsy/demucs-web) (MIT) + modelo HTDemucs fp16 (MIT, Meta AI), via onnxruntime-web com WebGPU
 - MP3: lamejs (LGPL), carregado sob demanda
+
+## Créditos dos sons e serviços
+
+- Instrumentos gravados: FluidR3 GM (Frank Wen), licença Creative Commons BY 3.0, via [midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts)
+- Bateria acústica gravada: [Tone.js audio](https://github.com/Tonejs/audio) (de web-audio-samples / Chromium)
+- Letras sincronizadas do karaokê: buscadas na hora em [LRCLIB](https://lrclib.net) e mostradas só para você
+- Prévias e capas: iTunes Search API e Spotify; músicas grátis: Jamendo (Creative Commons)

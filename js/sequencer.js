@@ -81,6 +81,7 @@ DJ.seq = (() => {
   }
 
   async function render(p, bars = p.bars || 4, { tail = 0.8, sr = 44100 } = {}) {
+    if (DJ.bank) await DJ.bank.preloadPattern(p); // instrumentos gravados precisam estar carregados
     const dur = bars * 4 * 60 / p.bpm;
     const c = new OfflineAudioContext(2, Math.ceil((dur + tail) * sr), sr);
     const out = c.createGain(); out.gain.value = 0.6;
@@ -108,6 +109,11 @@ DJ.seq = (() => {
       this.ensureOut();
       this.pattern = pattern;
       this.playing = true;
+      const token = (this.token = (this.token || 0) + 1);
+      if (DJ.bank) { DJ.bank.preloadPattern(pattern).finally(() => { if (this.playing && this.token === token) this.begin(fromStep); }); return; }
+      this.begin(fromStep);
+    }
+    begin(fromStep) {
       this.step = fromStep;
       this.nextTime = this.c.currentTime + 0.06;
       this.startTime = this.nextTime;
