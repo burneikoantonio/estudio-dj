@@ -28,6 +28,10 @@ DJ.seq = (() => {
       const bar = Math.floor(abs / 16), st = abs % 16;
       const swing = st % 2 === 1 ? (p.swing || 0) * stepDur : 0;
       const t = t0 + (s - from) * stepDur + swing;
+      // "mão humana": pequenas variações de tempo e de força, como um músico de verdade
+      const hum = p.humanize ? (Math.sin(s * 12.9898) * 43758.5453) % 1 : 0;
+      const tH = Math.max(t0, t + hum * 0.006);
+      const vH = p.humanize ? 0.88 + Math.abs(hum) * 0.24 : 1;
       const deg = p.chords?.prog?.[bar % p.chords.prog.length] ?? 0;
       const chordRootSemi = degToSemi(scale, deg);
       // bateria
@@ -36,7 +40,7 @@ DJ.seq = (() => {
         const ch = row.steps[abs % row.steps.length];
         const v = VEL[ch];
         if (!v) continue;
-        const vol = v * (row.vol ?? 1);
+        const vol = v * (row.vol ?? 1) * vH;
         if (row.inst.startsWith('sample:')) { INS.playSample(c, dest('drums'), t, samples.get(row.inst.slice(7))?.buffer, vol, row.pitch || 0); continue; }
         const inst = INS.I[row.inst];
         if (!inst) continue;
@@ -48,7 +52,7 @@ DJ.seq = (() => {
           inst.play(c, dest('bass'), t, vol, note, Math.min(1.6, next * stepDur), slide);
         } else if (p.rolls && row.inst === 'hat' && ch === 'X') {
           for (let k = 0; k < 3; k++) inst.play(c, dest('drums'), t + k * stepDur / 3, vol * (0.7 + k * 0.1));
-        } else inst.play(c, dest('drums'), t, vol);
+        } else inst.play(c, dest('drums'), tH, vol);
       }
       // baixo
       const b = p.bass;
@@ -80,7 +84,7 @@ DJ.seq = (() => {
     const dur = bars * 4 * 60 / p.bpm;
     const c = new OfflineAudioContext(2, Math.ceil((dur + tail) * sr), sr);
     const out = c.createGain(); out.gain.value = 0.6;
-    const comp = c.createDynamicsCompressor(); comp.threshold.value = -8; comp.ratio.value = 4; comp.attack.value = 0.003;
+    const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 2; comp.attack.value = 0.02; comp.release.value = 0.25;
     const lim = c.createDynamicsCompressor(); lim.threshold.value = -1.5; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.08;
     out.connect(comp).connect(lim).connect(c.destination);
     schedule(c, out, p, 0, 0, bars * 16);
@@ -95,7 +99,7 @@ DJ.seq = (() => {
       if (this.out) return;
       const c = this.c;
       this.out = c.createGain(); this.out.gain.value = 0.8;
-      this.comp = c.createDynamicsCompressor(); this.comp.threshold.value = -8; this.comp.ratio.value = 4;
+      this.comp = c.createDynamicsCompressor(); this.comp.threshold.value = -16; this.comp.ratio.value = 2; this.comp.attack.value = 0.02; this.comp.release.value = 0.25;
       this.out.connect(this.comp).connect(c.destination);
       this.analyser = c.createAnalyser(); this.comp.connect(this.analyser);
       this.recDest = c.createMediaStreamDestination(); this.comp.connect(this.recDest);

@@ -80,6 +80,47 @@ DJ.instruments = (() => {
       },
     },
 
+    // --- bateria acústica (mais "banda", menos eletrônico) ---
+    akick: {
+      name: 'Bumbo acústico', kind: 'drum', play: (c, o, t, v) => {
+        tone(c, o, t, { f: 110, f2: 52, peak: 0.85 * v, dur: 0.24, glide: 0.07 });
+        tone(c, o, t, { f: 62, type: 'triangle', peak: 0.35 * v, dur: 0.18 });
+        noiseHit(c, o, t, { type: 'bandpass', f: 2800, q: 1.2, peak: 0.12 * v, dur: 0.012 }); // batida do pedal
+      },
+    },
+    asnare: {
+      name: 'Caixa acústica', kind: 'drum', play: (c, o, t, v) => {
+        tone(c, o, t, { f: 196, f2: 175, peak: 0.32 * v, dur: 0.09 });
+        tone(c, o, t, { f: 330, peak: 0.12 * v, dur: 0.05 });
+        noiseHit(c, o, t, { type: 'highpass', f: 1200, peak: 0.38 * v, dur: 0.16 }); // esteira
+        noiseHit(c, o, t, { type: 'bandpass', f: 4500, q: 0.8, peak: 0.16 * v, dur: 0.09 });
+      },
+    },
+    ahat: {
+      name: 'Chimbal (prato)', kind: 'drum', play: (c, o, t, v) => {
+        // técnica clássica: vários osciladores quadrados desafinados formam o som metálico
+        const g = c.createGain(); env(g, t, 0.001, 0.08 * v, v > 0.9 ? 0.22 : 0.05);
+        const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 7000;
+        const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 10000; bp.Q.value = 0.8;
+        hp.connect(bp).connect(g).connect(o);
+        for (const r of [2, 3, 4.16, 5.43, 6.79, 8.21]) { const osc = c.createOscillator(); osc.type = 'square'; osc.frequency.value = 40 * r * 2.2; osc.connect(hp); osc.start(t); osc.stop(t + 0.3); }
+      },
+    },
+    abass: {
+      name: 'Baixo (dedo)', kind: 'melodic', play: (c, o, t, v, note = 36, len = 0.3) => {
+        const f0 = mtof(note);
+        const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.7;
+        lp.frequency.setValueAtTime(1400, t); lp.frequency.exponentialRampToValueAtTime(500, t + 0.15);
+        const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.42 * v, t + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.18 * v, t + 0.12); g.gain.setValueAtTime(0.18 * v, t + Math.max(0.13, len * 0.8)); g.gain.exponentialRampToValueAtTime(0.0001, t + len + 0.08);
+        lp.connect(g).connect(o);
+        [[1, 'sine', 1], [2, 'triangle', 0.35], [3, 'sine', 0.12]].forEach(([m, ty, a]) => {
+          const osc = c.createOscillator(); osc.type = ty; osc.frequency.value = f0 * m;
+          const og = c.createGain(); og.gain.value = a; osc.connect(og).connect(lp); osc.start(t); osc.stop(t + len + 0.1);
+        });
+      },
+    },
+
     // --- melódicos ---
     bass: {
       name: 'Baixo', kind: 'melodic', play: (c, o, t, v, note = 36, len = 0.25) => {

@@ -647,7 +647,8 @@ DJ.studioUI = (() => {
     if (!tr.analysis) { const prog = DJ.app.progress('Analisando a música...'); try { await DJ.library.analyzeTrack(tr); } catch (e) { prog.close(); return toast(e.message); } prog.close(); }
     const a = tr.analysis;
     const ki = keyInfo(a.key);
-    const recs = DJ.taste.recommendStyles({ bpm: a.bpm, key: a.key }, 3);
+    const recs0 = DJ.taste.recommendStyles({ bpm: a.bpm, key: a.key }, 6).filter((r) => r.id !== "batidao");
+    const recs = [{ id: "batidao", fit: ST.fitTempo("batidao", a.bpm) }, ...recs0.slice(0, 3)];
     let previewing = null;
     const stopPrev = () => { if (previewing) { try { previewing.stop(); } catch (e) {} previewing = null; } };
     const card = (rec) => {
@@ -665,7 +666,17 @@ DJ.studioUI = (() => {
     };
     const d = DJ.app.modal(`Sua versão de "${tr.title}"`, h('div', { class: 'wizard' },
       h('p', {}, `Você vai cantar "${tr.title}" (${tr.artist}) por cima de uma batida nova, feita pelo app no mesmo tom da original${ki ? ` (${ki.namePt})` : ''}, para a sua voz encaixar. Escolha o estilo:`),
-      h('div', { class: 'style-cards' }, ...recs.map(card))), { wide: true });
+      h('div', { class: 'style-cards' }, ...recs.map(card)),
+      h("hr"),
+      h("div", { class: "row" }, h("b", {}, "Ou use a batida de outra música como base"),
+        h("button", { class: "btn primary", onclick: async () => {
+          stopPrev(); d.close();
+          const ref = await DJ.app.pickOrSearch("Usar a batida de qual música? (ex.: Resenha dos Amigos)");
+          if (!ref) return;
+          const prog = DJ.app.progress(`Escutando a bateria de "${ref.title}"...`);
+          try { const pat = DJ.groove.applyKit(await DJ.groove.fromTrack(ref, { onProgress: prog.update }), "batidao"); prog.close(); buildCover(tr, DJ.groove.nearestStyle(pat.bpm), pat); }
+          catch (e) { prog.close(); toast(e.message, 7000); }
+        } }, "Escolher a música da batida"))), { wide: true });
     d.addEventListener('close', stopPrev);
   }
 
@@ -683,21 +694,25 @@ DJ.studioUI = (() => {
     });
   }
 
-  async function buildCover(tr, styleId) {
-    const prog = DJ.app.progress('Montando a sua versão...');
+  async function buildCover(tr, styleId, base = null) {
+    const prog = DJ.app.progress("Montando a sua versão...");
     try {
       const a = tr.analysis;
-      const fit = ST.fitTempo(styleId, a.bpm);
+      // com batida de outra música: fica na velocidade da música que você vai cantar (ou dobro/metade, o mais perto da batida)
+      let fit = ST.fitTempo(styleId, a.bpm);
+      if (base) { const c = [a.bpm, a.bpm * 2, a.bpm / 2].sort((x, y) => Math.abs(x - base.bpm) - Math.abs(y - base.bpm))[0]; fit = { bpm: Math.round(c * 10) / 10, factor: c / a.bpm, change: 1 }; }
+      const baseName = base ? `batida de ${(base.source?.title || "outra música").replace(/\s*[(\[].*$/, "")}` : ST.S[styleId].name;
       const durSec = (tr.durationMs ? tr.durationMs / 1000 : 180);
       const totalBars = Math.max(32, Math.round(durSec * fit.bpm / 240));
-      const p = S.newProject({ name: `Minha versão de ${tr.title} (${ST.S[styleId].name})`, bpm: fit.bpm, key: a.key || ST.S[styleId].key, styleId });
-      p.genre = ST.S[styleId].name;
+      const p = S.newProject({ name: `Minha versão de ${tr.title} (${baseName})`, bpm: fit.bpm, key: a.key || ST.S[styleId].key, styleId });
+      p.genre = base ? "Minhas versões" : ST.S[styleId].name;
       p.sourceTracks = [];
       p.cover = { trackId: tr.id, title: tr.title, artist: tr.artist, done: {} };
       p.sections = coverSections(totalBars);
-      const pat = DJ.seq.generateIdea(styleId, { key: p.key, bpm: fit.bpm, seed: Date.now() });
+      const pat = base ? { ...JSON.parse(JSON.stringify(base)), bpm: fit.bpm, key: { ...p.key } } : DJ.seq.generateIdea(styleId, { key: p.key, bpm: fit.bpm, seed: Date.now() });
+      if (!pat.melody) pat.melody = { inst: "keys", vol: 0.4, notes: Array(64).fill(null), mute: true };
       p.pattern = pat;
-      const bt = S.addTrack(p, { name: `Batida ${ST.S[styleId].name}`, kind: 'beat' });
+      const bt = S.addTrack(p, { name: base ? `Batida (${baseName.replace("batida de ", "")})` : `Batida ${baseName}`, kind: 'beat' });
       bt.vol = 0.7;
       const cache = new Map();
       let k = 0;

@@ -39,7 +39,41 @@ DJ.app = DJ.app || {};
     search.focus();
   });
 
-  DJ.app.pickFromList = (title, items, onDelete) => new Promise((resolve) => {
+  // Escolher uma música da biblioteca OU buscar qualquer música pelo nome (entra como prévia de 30 s).
+  DJ.app.pickOrSearch = (title) => new Promise((resolve) => {
+    let chosen = null;
+    const search = h('input', { type: 'search', placeholder: 'Nome da música e artista (ex.: Resenha dos Amigos)', class: 'full' });
+    const box = h('div', { class: 'pick-list' });
+    const lib = () => {
+      const q = search.value.toLowerCase();
+      box.innerHTML = '';
+      DJ.library.tracks.filter((t) => t.analysis && (!q || `${t.title} ${t.artist}`.toLowerCase().includes(q))).slice(0, 30).forEach((t) => {
+        box.append(h('button', { class: 'pick-item', onclick: () => { chosen = t; d.close(); } }, h('b', {}, t.title), h('span', { class: 'muted small' }, `${t.artist || ''} · ${Math.round(t.analysis.bpm)} BPM`)));
+      });
+    };
+    const web = async () => {
+      const q = search.value.trim();
+      if (!q) return;
+      box.innerHTML = ''; box.append(h('div', { class: 'muted' }, 'Buscando...'));
+      try {
+        const res = await DJ.discover.itunes(q, 8);
+        box.innerHTML = '';
+        res.forEach((r) => box.append(h('button', { class: 'pick-item', onclick: async () => {
+          box.innerHTML = ''; box.append(h('div', { class: 'muted' }, `Ouvindo a prévia de "${r.name}"...`));
+          try { const ref = await DJ.discover.analyze(r); const tr = await DJ.library.addPreview(ref); await DJ.library.analyzeTrack(tr); DJ.covers.ensure(tr); chosen = tr; d.close(); } catch (e) { box.innerHTML = ''; box.append(h('div', { class: 'muted' }, e.message)); }
+        } }, h('b', {}, r.name), h('span', { class: 'muted small' }, `${r.artist} · ${r.genre || ''}`))));
+        if (!res.length) box.append(h('div', { class: 'muted' }, 'Nada encontrado.'));
+      } catch (e) { box.innerHTML = ''; box.append(h('div', { class: 'muted' }, e.message)); }
+    };
+    search.addEventListener('input', lib);
+    search.addEventListener('keydown', (e) => { if (e.key === 'Enter') web(); });
+    const d = modal(title, h('div', {}, h('div', { class: 'row' }, search, h('button', { class: 'btn primary', onclick: web }, 'Buscar pelo nome')),
+      h('p', { class: 'muted small' }, 'Escolha uma das suas músicas abaixo ou busque qualquer música pelo nome.'), box));
+    d.addEventListener('close', () => resolve(chosen));
+    lib(); search.focus();
+  });
+
+  DJ.app.pickFromList =(title, items, onDelete) => new Promise((resolve) => {
     let chosen = null;
     const box = h('div', { class: 'pick-list' });
     items.forEach((it) => {

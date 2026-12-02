@@ -61,7 +61,7 @@ DJ.styles = (() => {
         { inst: 'triangle', vol: 0.7, steps: 'oxoXoxoXoxoXoxoX' },
         { inst: 'shaker', vol: 0.25, steps: 'x.x.x.x.x.x.x.x.' },
       ],
-      bass: { inst: 'bass', vol: 0.7, steps: '1..5....1..5....' },
+      bass: { inst: 'abass', vol: 0.7, steps: '1..5....1..5....' },
       chords: { inst: 'sanfona', vol: 0.45, prog: [0, 3, 4, 0], steps: 'x...x...x...x...' },
       lead: 'sanfona',
     },
@@ -76,7 +76,7 @@ DJ.styles = (() => {
         { inst: 'tamborim', vol: 0.55, steps: 'x.xx.x.x.xx.x.x.' },
         { inst: 'shaker', vol: 0.3, steps: 'xxxxxxxxxxxxxxxx' },
       ],
-      bass: { inst: 'bass', vol: 0.75, steps: '1...5.1.1...5.8.' },
+      bass: { inst: 'abass', vol: 0.75, steps: '1...5.1.1...5.8.' },
       chords: { inst: 'guitar', vol: 0.5, prog: [0, 5, 1, 4], steps: 'x.x..x.x.x.x..x.', seventh: true },
       lead: 'guitar',
     },
@@ -85,13 +85,27 @@ DJ.styles = (() => {
       simple: 'Violão dedilhado, batida de balada e refrão para cantar junto. Clima de "modão" e sofrência.',
       tech: '70–92 BPM. Bateria pop simples (bumbo no 1 e no "3 e", caixa no 2 e no 4), violão em arpejos/batida, baixo seguindo a fundamental. Progressões I–V–vi–IV.',
       drums: [
-        { inst: 'kick', vol: 0.9, steps: 'X.....x.X.......' },
-        { inst: 'snare', vol: 0.75, steps: '....X.......X...' },
-        { inst: 'hat', vol: 0.4, steps: 'x.x.x.x.x.x.x.x.' },
+        { inst: "akick", vol: 0.9, steps: "X.....x.X......." },
+        { inst: "asnare", vol: 0.75, steps: "....X.......X..." },
+        { inst: "ahat", vol: 0.5, steps: "x.x.x.x.x.x.x.x." },
       ],
-      bass: { inst: 'bass', vol: 0.7, steps: '1-----.51-----.5' },
+      bass: { inst: 'abass', vol: 0.7, steps: '1-----.51-----.5' },
       chords: { inst: 'guitar', vol: 0.55, prog: [0, 4, 5, 3], steps: 'x.xx.xx.x.xx.xx.' },
       lead: 'piano',
+    },
+    batidao: {
+      name: "Batidão (tipo Resenha dos Amigos)", family: "Brasileiros", bpm: 145, range: [136, 160], swing: 0.02, key: { pc: 4, minor: false },
+      simple: "O batidão do paredão: bumbo marcado em 3+3+2, palma junto do bumbo, ganzá correndo e teclado. Parecido com a base de \"Resenha dos Amigos\".",
+      tech: "136–160 BPM. Desenho tirado da bateria de \"Resenha dos Amigos\" (DG e Batidão Stronda) pelo próprio app: bumbo nos passos 1, 7, 9 e 13 (síncope 3+3+2), palma reforçando o bumbo e no 2 e 4, ganzá em semicolcheias com acento, baixo seguindo o bumbo e teclado no contratempo.",
+      drums: [
+        { inst: "akick", vol: 1, steps: "X.....x.x...x..." },
+        { inst: "clap", vol: 0.75, steps: "X...o.X.o...X.o." },
+        { inst: "shaker", vol: 0.5, steps: "X.xox.x.x.x.X.x." },
+        { inst: "tamborim", vol: 0.35, steps: "..o...o...o...o." },
+      ],
+      bass: { inst: "abass", vol: 0.85, steps: "1.....1.5...1..." },
+      chords: { inst: "keys", vol: 0.45, prog: [0, 4, 5, 3], steps: "..x...x...x...x." },
+      lead: "keys",
     },
     trap: {
       name: 'Trap', family: 'Urbanos', bpm: 140, range: [130, 160], swing: 0, key: { pc: 1, minor: true }, halfTime: true,
@@ -115,8 +129,8 @@ DJ.styles = (() => {
       tech: '82–98 BPM, swing nas semicolcheias. Bumbo sincopado, caixa forte no 2 e no 4 ("bap"), samples de teclado/jazz, baixo grave e simples.',
       drums: [
         { inst: 'kick2', vol: 1, steps: 'X......X.XX.....' },
-        { inst: 'snare', vol: 0.9, steps: '....X.......X...' },
-        { inst: 'hat', vol: 0.45, steps: 'x.x.x.x.x.x.x.xx' },
+        { inst: 'asnare', vol: 0.9, steps: '....X.......X...' },
+        { inst: 'ahat', vol: 0.45, steps: 'x.x.x.x.x.x.x.xx' },
       ],
       bass: { inst: 'bass', vol: 0.7, steps: '1......1.11.....' },
       chords: { inst: 'keys', vol: 0.5, prog: [0, 3, 5, 4], steps: 'x.......x.......', seventh: true },
@@ -196,6 +210,7 @@ DJ.styles = (() => {
       ...overrides,
     };
     if (s.rolls) p.rolls = true;
+    if (s.family === "Brasileiros" || s.humanize) p.humanize = true;
     if (s.slides) p.slides = true;
     // 808 em estilos sem linha de baixo: a nota segue o acorde
     return p;

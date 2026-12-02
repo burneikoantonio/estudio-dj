@@ -17,6 +17,9 @@ DJ.beatmaker = (() => {
   let savedId = null;
   const openSecs = {};
   let advanced = false; // modo simples por padrão
+  let kitAtual = "acustico";
+  let kitEscolhido = false;
+  const comKit = (np) => (kitEscolhido ? DJ.groove.applyKit(np, kitAtual) : np);
   const ICON = {
     play: '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>',
     stop: '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>',
@@ -53,7 +56,7 @@ DJ.beatmaker = (() => {
       ST.list().filter((id) => ST.S[id].family === fam).forEach((id) => og.append(h('option', { value: id, selected: id === p.styleId }, `${ST.S[id].name} (${ST.S[id].range[0]}–${ST.S[id].range[1]})`)));
       styleSel.append(og);
     }
-    styleSel.addEventListener('change', () => { setPattern(ST.toPattern(styleSel.value)); DJ.taste.record('preview', { styleId: styleSel.value }); });
+    styleSel.addEventListener("change", () => { setPattern(comKit(ST.toPattern(styleSel.value))); DJ.taste.record('preview', { styleId: styleSel.value }); });
 
     const bpm = h('input', { type: 'number', min: 50, max: 200, value: p.bpm, class: 'num' });
     bpm.addEventListener('change', () => { p.bpm = Math.max(50, Math.min(200, +bpm.value || 120)); });
@@ -64,8 +67,10 @@ DJ.beatmaker = (() => {
 
     const playBtn = h('button', { class: `bm-play ${player.playing ? 'on' : ''}`, title: player.playing ? 'Parar' : 'Tocar', onclick: () => toggle(), html: player.playing ? ICON.stop : ICON.play });
 
+    const somSel = h("label", {}, "Som ", (() => { const s2 = h("select", {}, ...Object.entries(DJ.groove.KITS).map(([k, v]) => h("option", { value: k, selected: k === (p.kit || kitAtual) }, v.name))); s2.addEventListener("change", () => { kitAtual = s2.value; kitEscolhido = true; setPattern(DJ.groove.applyKit(p, s2.value)); }); return s2; })());
     const more = h('details', { class: 'more bm-more' }, h('summary', { class: 'btn' }, 'Mais'),
       h('div', { class: 'more-body bm-more-body' },
+        somSel,
         h('label', {}, 'Velocidade (BPM) ', bpm), h('label', {}, 'Tom ', keySel), h('label', {}, 'Balanço ', swing),
         h('button', { class: 'btn small', onclick: likeSong }, 'Parecida com uma música'),
         h('button', { class: 'btn small', onclick: saveBeat }, 'Salvar'),
@@ -77,7 +82,7 @@ DJ.beatmaker = (() => {
       h('div', { class: 'bm-top' },
         h('h1', { class: 'page-title' }, 'Criar beat'),
         h('div', { class: 'bm-top-ctl' }, playBtn,
-          h('button', { class: 'btn primary', title: 'Cria uma batida nova no estilo escolhido', onclick: () => { setPattern(SEQ.generateIdea(p.styleId, { seed: Date.now() })); DJ.taste.record('create', { styleId: p.styleId }); } }, 'Nova ideia'),
+          h('button', { class: 'btn primary', title: 'Cria uma batida nova no estilo escolhido', onclick: () => { setPattern(comKit(SEQ.generateIdea(p.styleId, { seed: Date.now() }))); DJ.taste.record('create', { styleId: p.styleId }); } }, 'Nova ideia'),
           styleSel, more)),
       h('p', { class: 'bm-info muted' }, s.simple || '', ' ', h('span', { class: 'q', dataset: { learn: 'style_' + p.styleId } }, '?')),
     );
@@ -326,16 +331,18 @@ DJ.beatmaker = (() => {
     return DJ.app.pickTrack(title, lib);
   }
 
+  // Batida parecida com uma música: o app escuta a bateria dela e copia o desenho (não o áudio).
   async function likeSong() {
-    const tr = await pickTrack('Batida parecida com qual música?');
+    const tr = await DJ.app.pickOrSearch('Batida parecida com qual música?');
     if (!tr) return;
-    const a = tr.analysis;
-    const recs = DJ.taste.recommendStyles({ bpm: a.bpm, key: a.key }, 1);
-    const sid = recs[0].id;
-    const np = SEQ.generateIdea(sid, { key: a.key || p.key, bpm: recs[0].fit.bpm, seed: Date.now() });
-    np.name = `Inspirado em ${tr.title}`;
-    setPattern(np);
-    toast(`${ST.S[sid].name} em ${np.bpm} BPM, no tom de "${tr.title}". ${recs[0].tech}`, 7000);
+    const prog = DJ.app.progress(`Escutando a bateria de "${tr.title}"...`);
+    try {
+      let np = await DJ.groove.fromTrack(tr, { onProgress: prog.update, kit: kitAtual });
+      np = DJ.groove.applyKit(np, kitAtual);
+      prog.close();
+      setPattern(np);
+      toast(`Batida parecida com "${tr.title}": ${np.bpm} BPM, mesmo desenho de bumbo, caixa e chimbal. Troque o "Som" em Mais.`, 7000);
+    } catch (e) { prog.close(); toast(e.message, 7000); }
   }
 
   async function makeChops() {
